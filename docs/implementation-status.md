@@ -13,6 +13,9 @@ Dernière mise à jour : 2026-12-29
 - API agences : création, liste, consultation, modification et désactivation contrôlée ; accès réservé aux ADMIN/DIRECTOR.
 - API utilisateurs : création avec mot de passe haché, liste, consultation, modification du rôle/statut/agence ; accès réservé aux ADMIN.
 - API produits de crédit : création, liste, consultation et modification des paramètres (montants, taux annuel, durées, fréquence et méthode de calcul) ; désactivation contrôlée si des dossiers sont en cours.
+- Première API de dossiers de crédit : création en brouillon, liste paginée, consultation avec échéancier/paiements, soumission, mise en analyse, approbation, refus et annulation motivée.
+- Première interface Next.js responsive : écran de connexion via cookie HttpOnly, tableau de bord et liste des dossiers récents.
+- CI étendue : validation Prisma, build API et build frontend ; vérification de la séparation du créateur de dossier et de l'approbateur lorsqu'un créateur est renseigné.
 - Validation métier des plages de montants et de durées ; codes produits uniques par institution.
 - Contrôle de rôles centralisé et exclusion du rôle SUPER_ADMIN des créations/modifications faites par une institution.
 - Cloisonnement des clients par agence pour les profils non ADMIN/DIRECTOR ; le tenant et le rôle sont issus du compte vérifié en base.
@@ -25,8 +28,8 @@ Dernière mise à jour : 2026-12-29
 - Tests automatisés unitaires, API et surtout tests d'isolation entre tenants A/B.
 - Migrations Prisma vérifiées et contraintes relationnelles composites pour renforcer l'intégrité inter-tenant.
 - Permissions/RBAC avancées et tests automatisés d'isolation tenant/agence.
-- Moteur de calcul financier, génération d'échéanciers, workflow crédit, remboursements, caisse et recouvrement.
-- Frontend Next.js/PWA, worker BullMQ, stockage objet, notifications et facturation SaaS.
+- Moteur de calcul financier formalisé par produit, génération d'échéanciers, décaissement, remboursements, caisse et recouvrement.
+- Compléter le frontend Next.js/PWA (écrans métiers et UX), worker BullMQ, stockage objet, notifications et facturation SaaS.
 - Monitoring, sauvegardes, restauration, audit de sécurité et déploiement.
 
 ## Limites et sécurité
