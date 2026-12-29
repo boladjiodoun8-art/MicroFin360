@@ -8,6 +8,7 @@
     "db:validate": "prisma validate",
     "db:format": "prisma format",
     "db:migrate:dev": "prisma migrate dev",
+    "db:migrate:deploy": "prisma migrate deploy --schema prisma/schema.prisma",
     "postinstall": "prisma generate --schema prisma/schema.prisma"
   },
   "dependencies": {
