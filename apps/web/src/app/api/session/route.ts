@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
     if (!upstream.ok || !result?.data?.accessToken) {
       return NextResponse.json({ message: result?.message || 'E-mail ou mot de passe incorrect.' }, { status: upstream.status || 401 });
     }
-    const response = NextResponse.json({ success: true });
+    const response = NextResponse.json({ success: true, role: result.data.user?.role });
     response.cookies.set('mf360_session', result.data.accessToken, {
       httpOnly: true, secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax', path: '/', maxAge: 15 * 60,
