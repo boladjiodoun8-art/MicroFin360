@@ -117,11 +117,12 @@ model User {
   updatedAt    DateTime   @updatedAt
 
   tenant  Tenant? @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  branch  Branch? @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  branch  Branch? @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
   auditLogs AuditLog[]
 
   @@index([tenantId, role, status])
   @@index([branchId, status])
+  @@unique([tenantId, id])
 }
 
 model Branch {
@@ -141,6 +142,7 @@ model Branch {
 
   @@unique([tenantId, code])
   @@index([tenantId, isActive])
+  @@unique([tenantId, id])
 }
 
 model Client {
@@ -162,13 +164,14 @@ model Client {
   archivedAt     DateTime?
 
   tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  branch  Branch? @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  branch  Branch? @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
   credits Credit[]
 
   @@unique([tenantId, clientNumber])
   @@index([tenantId, lastName, firstName])
   @@index([tenantId, phone])
   @@index([branchId, status])
+  @@unique([tenantId, id])
 }
 
 model CreditProduct {
@@ -193,6 +196,7 @@ model CreditProduct {
 
   @@unique([tenantId, code])
   @@index([tenantId, isActive])
+  @@unique([tenantId, id])
 }
 
 model Credit {
@@ -216,15 +220,16 @@ model Credit {
   updatedAt         DateTime     @updatedAt
 
   tenant       Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  branch       Branch?      @relation(fields: [branchId], references: [id], onDelete: Restrict)
-  client       Client       @relation(fields: [clientId], references: [id], onDelete: Restrict)
-  creditProduct CreditProduct @relation(fields: [creditProductId], references: [id], onDelete: Restrict)
+  branch       Branch?      @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
+  client       Client       @relation(fields: [tenantId, clientId], references: [tenantId, id], onDelete: Restrict)
+  creditProduct CreditProduct @relation(fields: [tenantId, creditProductId], references: [tenantId, id], onDelete: Restrict)
   installments Installment[]
   payments     Payment[]
 
   @@unique([tenantId, creditNumber])
   @@index([tenantId, status, createdAt])
   @@index([clientId, status])
+  @@unique([tenantId, id])
 }
 
 model Installment {
@@ -241,7 +246,7 @@ model Installment {
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
 
-  credit Credit @relation(fields: [creditId], references: [id], onDelete: Restrict)
+  credit Credit @relation(fields: [tenantId, creditId], references: [tenantId, id], onDelete: Restrict)
 
   @@unique([creditId, sequence])
   @@index([dueDate, status])
