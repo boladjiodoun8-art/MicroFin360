@@ -13,8 +13,7 @@ export class CreditsService {
 
   private branchScope(user: AuthenticatedUser): Record<string, unknown> {
     if (MANAGERS.includes(user.role)) return {};
-    if (!user.branchId) return { branchId: '__NO_BRANCH__' };
-    return { branchId: user.branchId };
+    return { branchId: user.branchId ?? '__NO_BRANCH__' };
   }
 
   async create(user: AuthenticatedUser, dto: CreateCreditDto): Promise<any> {
@@ -34,7 +33,7 @@ export class CreditsService {
     }
     const creditNumber = `CR-${randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase()}`;
     const credit = await this.prisma.credit.create({ data: {
-      tenantId, branchId: branchId ?? client.branchId, clientId: client.id, creditProductId: product.id,
+      tenantId, branchId: branchId ?? client.branchId, clientId: client.id, creditProductId: product.id, createdById: user.sub,
       creditNumber, principalAmount: dto.principalAmount, interestAmount: 0, feesAmount: 0,
       totalDue: dto.principalAmount, outstandingBalance: dto.principalAmount,
     }, include: { client: true, creditProduct: true, branch: true } });
@@ -42,6 +41,7 @@ export class CreditsService {
   }
 
   async list(user: AuthenticatedUser, page = 1, limit = 20, status?: string): Promise<any> {
+    if (!MANAGERS.includes(user.role) && !user.branchId) return { success: true, data: [], meta: { page: Math.max(1, page), limit: Math.min(100, Math.max(1, limit)), total: 0, pages: 0 } };
     const safePage = Math.max(1, page);
     const safeLimit = Math.min(100, Math.max(1, limit));
     const where = { tenantId: user.tenantId, ...this.branchScope(user), ...(status ? { status: status as any } : {}) };
@@ -74,6 +74,7 @@ export class CreditsService {
     } else if (action === 'approve' || action === 'refuse') {
       if (current.status !== 'UNDER_ANALYSIS') throw new ConflictException('Le dossier doit être en analyse avant décision.');
       if (!MANAGERS.includes(user.role)) throw new ForbiddenException('Seul un responsable autorisé peut décider sur ce dossier.');
+      if (current.createdById && current.createdById === user.sub) throw new ForbiddenException('Séparation des tâches : le créateur ne peut pas approuver son propre dossier.');
       next = action === 'approve' ? { status: 'APPROVED', approvedAt: new Date() } : { status: 'REFUSED' };
       auditAction = action === 'approve' ? 'APPROVE' : 'REFUSE';
     } else {
