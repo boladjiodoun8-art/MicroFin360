@@ -1,0 +1,29 @@
+import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { AuthService } from './auth.service';
+import { LoginDto } from './dto/login.dto';
+import { RegisterDto } from './dto/register.dto';
+import { JwtAuthGuard } from './jwt-auth.guard';
+import { CurrentUser } from './current-user.decorator';
+import { AuthenticatedUser } from './auth.types';
+import { PrismaService } from '../prisma/prisma.service';
+
+@Controller('auth')
+export class AuthController {
+  constructor(private readonly auth: AuthService, private readonly prisma: PrismaService) {}
+
+  @Post('register')
+  register(@Body() body: RegisterDto) { return this.auth.register(body); }
+
+  @Post('login')
+  login(@Body() body: LoginDto) { return this.auth.login(body); }
+
+  @Get('me')
+  @UseGuards(JwtAuthGuard)
+  async me(@CurrentUser() user: AuthenticatedUser) {
+    const account = await this.prisma.user.findFirst({
+      where: { id: user.sub, tenantId: user.tenantId, status: 'ACTIVE' },
+      select: { id: true, email: true, firstName: true, lastName: true, role: true, tenantId: true, branchId: true },
+    });
+    return { success: true, data: account };
+  }
+}
