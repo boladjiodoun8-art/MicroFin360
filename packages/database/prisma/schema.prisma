@@ -90,6 +90,7 @@ model Tenant {
   updatedAt   DateTime @updatedAt
 
   users         User[]
+  userInvitations UserInvitation[]
   branches      Branch[]
   clients       Client[]
   creditProducts CreditProduct[]
@@ -119,6 +120,7 @@ model User {
   tenant  Tenant? @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   branch  Branch? @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
   branchAssignments UserBranchAssignment[]
+  invitations UserInvitation[]
   auditLogs AuditLog[]
   createdCredits Credit[] @relation("CreditCreator")
 
@@ -347,4 +349,21 @@ model EventOutbox {
 
   @@index([processedAt, occurredAt])
   @@index([tenantId, eventType, occurredAt])
+}
+
+
+/// Invitation à usage unique pour activer un compte collaborateur.
+model UserInvitation {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String   @db.Uuid
+  userId      String   @db.Uuid
+  tokenHash   String   @unique
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  user   User   @relation(fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict)
+
+  @@index([tenantId, userId, expiresAt])
 }
