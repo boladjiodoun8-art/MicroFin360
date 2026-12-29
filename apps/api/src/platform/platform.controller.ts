@@ -42,7 +42,7 @@ export class PlatformController {
     @Query('search') search = '',
     @Query('page') pageValue = '1',
     @Query('limit') limitValue = '20',
-  ) {
+  ): Promise<any> {
     const page = Math.max(1, Math.min(100000, Number.parseInt(pageValue, 10) || 1));
     const limit = Math.max(1, Math.min(100, Number.parseInt(limitValue, 10) || 20));
     const term = search.trim().slice(0, 100);
