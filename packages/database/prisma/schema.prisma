@@ -82,6 +82,17 @@ enum CashMovementCategory {
   CREDIT_DISBURSEMENT
 }
 
+enum FieldRemittanceStatus {
+  SUBMITTED
+  ACCEPTED
+  DISPUTED
+}
+
+enum FieldCollectionStatus {
+  COLLECTED
+  REMITTED
+}
+
 enum AuditAction {
   CREATE
   UPDATE
@@ -119,6 +130,8 @@ model Tenant {
   auditLogs     AuditLog[]
   notifications Notification[]
   outboxEvents  EventOutbox[]
+  fieldCollections FieldCollection[]
+  fieldRemittances FieldRemittance[]
 
   @@index([countryCode, isActive])
 }
@@ -144,6 +157,11 @@ model User {
   auditLogs AuditLog[]
   createdCredits Credit[] @relation("CreditCreator")
   cashSessions CashSession[]
+  fieldCollections FieldCollection[]
+  fieldRemittances FieldRemittance[]
+  fieldCollections FieldCollection[]
+  submittedRemittances FieldRemittance[] @relation("RemittanceAgent")
+  receivedRemittances FieldRemittance[] @relation("RemittanceCashier")
 
   @@index([tenantId, role, status])
   @@index([branchId, status])
@@ -275,6 +293,7 @@ model Credit {
   createdBy User? @relation("CreditCreator", fields: [tenantId, createdById], references: [tenantId, id], onDelete: Restrict)
   installments Installment[]
   payments     Payment[]
+  fieldCollections FieldCollection[]
 
   @@unique([tenantId, creditNumber])
   @@index([tenantId, status, createdAt])
@@ -437,6 +456,58 @@ model EventOutbox {
   @@index([tenantId, eventType, occurredAt])
 }
 
+
+
+/// Encaissement terrain enregistré par un agent, distinct de son versement en caisse.
+model FieldCollection {
+  id             String @id @default(uuid()) @db.Uuid
+  tenantId       String @db.Uuid
+  branchId       String @db.Uuid
+  agentId        String @db.Uuid
+  creditId       String @db.Uuid
+  amount         Decimal @db.Decimal(18, 2)
+  receiptNumber  String @unique
+  status         FieldCollectionStatus @default(COLLECTED)
+  collectedAt    DateTime @default(now())
+  remittanceId   String? @db.Uuid
+  createdAt      DateTime @default(now())
+
+  tenant     Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  branch     Branch @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
+  agent      User @relation(fields: [tenantId, agentId], references: [tenantId, id], onDelete: Restrict)
+  credit     Credit @relation(fields: [tenantId, creditId], references: [tenantId, id], onDelete: Restrict)
+  remittance FieldRemittance? @relation(fields: [tenantId, remittanceId], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, agentId, collectedAt])
+  @@index([tenantId, branchId, status])
+  @@index([tenantId, creditId, status])
+}
+
+/// Bordereau de remise des espèces collectées sur le terrain.
+model FieldRemittance {
+  id             String @id @default(uuid()) @db.Uuid
+  tenantId       String @db.Uuid
+  branchId       String @db.Uuid
+  agentId        String @db.Uuid
+  cashierId      String? @db.Uuid
+  expectedAmount Decimal @db.Decimal(18, 2)
+  receivedAmount Decimal? @db.Decimal(18, 2)
+  difference     Decimal? @db.Decimal(18, 2)
+  status         FieldRemittanceStatus @default(SUBMITTED)
+  submittedAt    DateTime @default(now())
+  receivedAt     DateTime?
+
+  tenant     Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  branch     Branch @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
+  agent      User @relation("RemittanceAgent", fields: [tenantId, agentId], references: [tenantId, id], onDelete: Restrict)
+  cashier    User? @relation("RemittanceCashier", fields: [tenantId, cashierId], references: [tenantId, id], onDelete: Restrict)
+  collections FieldCollection[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, branchId, status, submittedAt])
+  @@index([tenantId, agentId, submittedAt])
+}
 
 /// Invitation à usage unique pour activer un compte collaborateur.
 model UserInvitation {
