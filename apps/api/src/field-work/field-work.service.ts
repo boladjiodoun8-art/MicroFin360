@@ -77,7 +77,7 @@ export class FieldWorkService {
   }
 
   async receiveRemittance(user: AuthenticatedUser, id: string, receivedValue: string): Promise<any> {
-    if (!['CASHIER', 'BRANCH_MANAGER', 'ADMIN', 'DIRECTOR'].includes(user.role)) throw new ForbiddenException('Votre rôle ne permet pas de réceptionner une remise.');
+    if (!['CASHIER', 'ADMIN', 'DIRECTOR'].includes(user.role)) throw new ForbiddenException('Votre rôle ne permet pas de réceptionner une remise.');
     const received = decimal(receivedValue);
     if (received.lessThan(0)) throw new BadRequestException('Le montant reçu ne peut pas être négatif.');
     try {
