@@ -132,6 +132,7 @@ model Tenant {
   outboxEvents  EventOutbox[]
   fieldCollections FieldCollection[]
   fieldRemittances FieldRemittance[]
+  fieldCollectionCorrections FieldCollectionCorrection[]
 
   @@index([countryCode, isActive])
 }
