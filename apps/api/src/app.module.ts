@@ -1,4 +1,4 @@
-import { Controller, Get, Module } from '@nestjs/common';
+import { Controller, Get, Module, ServiceUnavailableException } from '@nestjs/common';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { ClientsModule } from './clients/clients.module';
@@ -30,10 +30,10 @@ class HealthController {
       await this.prisma.$queryRaw`SELECT 1`;
       return { success: true, data: { database: 'connected' } };
     } catch {
-      return {
+      throw new ServiceUnavailableException({
         success: false,
         error: { code: 'DATABASE_UNAVAILABLE', message: 'Database is not reachable' },
-      };
+      });
     }
   }
 }
