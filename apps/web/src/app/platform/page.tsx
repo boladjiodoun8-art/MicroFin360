@@ -16,7 +16,7 @@ type PageProps = { searchParams: Promise<{ q?: string; page?: string }> };
 const roleNames: Record<string, string> = {
   ADMIN: 'Administrateur institution', DIRECTOR: 'Directeur général',
   BRANCH_MANAGER: 'Chef d’agence', CREDIT_AGENT: 'Chargé de crédit',
-  CASHIER: 'Caissier', SUPER_ADMIN: 'Administrateur propriétaire',
+  CASHIER: 'Caissier', TONTINIER: 'Tontinier', SUPER_ADMIN: 'Administrateur propriétaire',
 };
 
 export default async function PlatformHome({ searchParams }: PageProps) {
