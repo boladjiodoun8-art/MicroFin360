@@ -118,3 +118,31 @@ tbody tr:hover{background:#f8fbfd}
 /* Caisse et opérations financières */
 .cashbox{padding:22px;margin:0 0 18px}.cashbox h2{font:700 18px Manrope,sans-serif;margin:0}.cashhead{display:flex;align-items:center;justify-content:space-between;gap:14px}.cashbalance{font:800 clamp(28px,4vw,42px) Manrope;letter-spacing:-1.5px;margin-top:20px;color:#087f6b}.cashcolumns{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}.cashcolumns h3{font:700 14px Manrope;margin:0 0 12px}.cashrules{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 20px;color:var(--muted);font-size:12px;line-height:1.6}.cashrules p{margin:6px 0}.cashrules strong{color:var(--ink)}.cashbox .field{margin:12px 0}.cashbox .field input{width:100%;border:1px solid var(--line);border-radius:9px;padding:12px 13px}.cashbox .actionbtn{margin-top:12px;padding:11px 14px;font-size:11px}.cashbox .dangerbtn{background:#fff4f2;border-color:#f2d1cd;color:#b42318}
 @media(max-width:760px){.cashbox{padding:16px}.cashcolumns{grid-template-columns:1fr;gap:20px}.cashhead{align-items:flex-start;flex-direction:column}.cashbalance{font-size:30px}}
+
+
+/* GESTmFin360 — hierarchy console */
+.institution-tree{display:grid;gap:14px}
+.institution-node{border:1px solid #dce5ed;border-radius:14px;background:#fff;overflow:hidden}
+.institution-node>summary{display:flex;align-items:center;gap:12px;padding:17px 18px;cursor:pointer;list-style:none}
+.institution-node>summary::-webkit-details-marker{display:none}
+.institution-node>summary:after{content:'⌄';margin-left:4px;color:#64748b;font-size:20px}
+.tree-icon{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border-radius:10px;background:#102b46;color:#fff;font-size:18px}
+.institution-name{display:grid;gap:3px;min-width:0;flex:1}
+.institution-name strong{color:#102b46;font-size:15px}
+.institution-name small,.tree-count{color:#64748b;font-size:12px}
+.tree-count{white-space:nowrap}
+.institution-content{padding:0 18px 18px 68px;display:grid;gap:15px}
+.tree-group{border-left:2px solid #d8e5ec;padding-left:15px}
+.tree-group-title{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#64748b;margin-bottom:9px}
+.tree-person{display:grid;gap:3px;padding:9px 11px;margin:5px 0;background:#f3f6fa;border-radius:8px}
+.tree-person strong{font-size:13px;color:#102b46}
+.tree-person span,.tree-empty{font-size:12px;color:#64748b}
+.branch-node{border:1px solid #e3eaf0;border-radius:10px;margin:8px 0;overflow:hidden}
+.branch-heading{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#f3f6fa}
+.branch-heading strong{color:#102b46;font-size:13px}
+.branch-heading>span:nth-child(2){font-size:11px;color:#64748b}
+.branch-team{padding:4px 12px 10px 22px}
+.tree-empty{padding:8px 0}
+.institution-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #e8eef3;padding-top:12px;color:#64748b;font-size:12px}
+.status-muted{background:#f1f5f9;color:#64748b}
+@media(max-width:700px){.institution-node>summary{flex-wrap:wrap;padding:13px}.institution-name{min-width:calc(100% - 65px)}.tree-count{width:100%;padding-left:50px}.institution-content{padding:0 12px 14px 18px}.institution-actions{align-items:flex-start;flex-direction:column}.branch-heading{flex-wrap:wrap}}
