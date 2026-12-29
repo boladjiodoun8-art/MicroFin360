@@ -6,7 +6,8 @@ type Branch={id:string;name:string;code:string};
 type Correction={id:string;previousAmount:string|number;correctedAmount:string|number;reason:string;createdAt:string;correctedBy?:{firstName:string;lastName:string}};
 type Collection={id:string;receiptNumber:string;amount:string|number;collectedAt:string;status:string;credit?:{creditNumber:string;client?:{firstName:string;lastName:string}};branch?:Branch;corrections?:Correction[]};
 type Remittance={id:string;expectedAmount:string|number;status:string;agent?:{firstName:string;lastName:string};branch?:Branch;submittedAt:string;collections?:Collection[]};
-type Visit={id:string;dueDate:string;totalDue:string|number;amountPaid:string|number;status:string;credit:{creditNumber:string;client?:{firstName:string;lastName:string};branch?:Branch}};\ntype Data={collections:Collection[];pendingRemittances:Remittance[];visits:Visit[];totalCollected:string;collectionCount:number};
+type Visit={id:string;dueDate:string;totalDue:string|number;amountPaid:string|number;status:string;credit:{creditNumber:string;client?:{firstName:string;lastName:string};branch?:Branch}};
+type Data={collections:Collection[];pendingRemittances:Remittance[];visits:Visit[];totalCollected:string;collectionCount:number};
 
 export default function FieldWorkDashboard({credits,branches,currency,role}:{credits:Credit[];branches:Branch[];currency:string;role:string}){
  const [data,setData]=useState<Data>({collections:[],pendingRemittances:[],visits:[],totalCollected:'0',collectionCount:0});
