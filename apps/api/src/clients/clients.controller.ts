@@ -12,16 +12,16 @@ export class ClientsController {
 
   @Post()
   create(@CurrentUser() user: AuthenticatedUser, @Body() body: CreateClientDto): Promise<any> {
-    return this.clients.create(user.tenantId, body);
+    return this.clients.create(user, body);
   }
 
   @Get()
   list(@CurrentUser() user: AuthenticatedUser, @Query('page') page = '1', @Query('limit') limit = '20', @Query('search') search?: string): Promise<any> {
-    return this.clients.list(user.tenantId, Number(page) || 1, Number(limit) || 20, search);
+    return this.clients.list(user, Number(page) || 1, Number(limit) || 20, search);
   }
 
   @Get(':id')
   getOne(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string): Promise<any> {
-    return this.clients.getOne(user.tenantId, id);
+    return this.clients.getOne(user, id);
   }
 }
