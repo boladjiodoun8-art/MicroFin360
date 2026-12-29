@@ -95,12 +95,7 @@ export class PlatformController {
       success: true,
       data: {
         items: rows.map((item) => {
-          const personnelById = new Map<string, any>();
-          for (const branch of item.branches) {
-            for (const assignment of branch.staffAssignments) personnelById.set(assignment.user.id, assignment.user);
-            for (const person of branch.users) personnelById.set(person.id, person);
-          }
-          return {
+                    return {
             id: item.id, name: item.name, slug: item.slug, countryCode: item.countryCode,
             currency: item.currency, isActive: item.isActive, createdAt: item.createdAt,
             userCount: item._count.users, branchCount: item._count.branches,
