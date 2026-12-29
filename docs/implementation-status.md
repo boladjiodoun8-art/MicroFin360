@@ -14,7 +14,7 @@ Dernière mise à jour : 2026-12-29
 - API utilisateurs : création avec mot de passe haché, liste, consultation, modification du rôle/statut/agence ; accès réservé aux ADMIN.
 - API produits de crédit : création, liste, consultation et modification des paramètres (montants, taux annuel, durées, fréquence et méthode de calcul) ; désactivation contrôlée si des dossiers sont en cours.
 - Première API de dossiers de crédit : création en brouillon, liste paginée, consultation avec échéancier/paiements, soumission, mise en analyse, approbation, refus et annulation motivée.
-- Première interface Next.js responsive : écran de connexion via cookie HttpOnly, tableau de bord et liste des dossiers récents.
+- Première interface Next.js responsive : connexion et inscription d'une institution via cookie HttpOnly, tableau de bord et liste des dossiers récents.
 - CI étendue : validation Prisma, build API et build frontend ; vérification de la séparation du créateur de dossier et de l'approbateur lorsqu'un créateur est renseigné.
 - Validation métier des plages de montants et de durées ; codes produits uniques par institution.
 - Contrôle de rôles centralisé et exclusion du rôle SUPER_ADMIN des créations/modifications faites par une institution.
