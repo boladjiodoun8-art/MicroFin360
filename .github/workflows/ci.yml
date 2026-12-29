@@ -30,3 +30,5 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: 1
           API_INTERNAL_URL: http://localhost:4000
+      - name: Build API container
+        run: docker build -f apps/api/Dockerfile -t microfin360-api:ci .
