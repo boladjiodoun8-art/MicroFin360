@@ -16,10 +16,20 @@ export class JwtAuthGuard implements CanActivate {
       if (!claims.sub || !claims.tenantId) throw new Error('Invalid token claims');
       const user = await this.prisma.user.findFirst({
         where: { id: claims.sub, tenantId: claims.tenantId, status: 'ACTIVE', tenant: { isActive: true } },
-        select: { id: true, tenantId: true, role: true, branchId: true, email: true },
+        select: {
+          id: true, tenantId: true, role: true, branchId: true, email: true,
+          branchAssignments: { where: { branch: { isActive: true } }, select: { branchId: true } },
+        },
       });
       if (!user?.tenantId) throw new Error('Inactive user or tenant');
-      request.user = { sub: user.id, tenantId: user.tenantId, role: user.role, branchId: user.branchId, email: user.email };
+      const branchIds = [...new Set([
+        ...user.branchAssignments.map((assignment) => assignment.branchId),
+        ...(user.branchId ? [user.branchId] : []),
+      ])];
+      request.user = {
+        sub: user.id, tenantId: user.tenantId, role: user.role,
+        branchId: user.branchId, branchIds, email: user.email,
+      };
       return true;
     } catch {
       throw new UnauthorizedException('Session invalide, expirée ou compte désactivé');
