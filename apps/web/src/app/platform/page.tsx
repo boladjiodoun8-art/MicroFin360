@@ -8,8 +8,10 @@ type Institution = {
   isActive: boolean; createdAt: string; userCount: number;
 };
 type Overview = { institutions: number; activeInstitutions: number; users: number; recentInstitutions: Institution[] };
+type Directory = { items: Institution[]; pagination: { page: number; limit: number; total: number; pages: number } };
+type PageProps = { searchParams: Promise<{ q?: string; page?: string }> };
 
-export default async function PlatformHome() {
+export default async function PlatformHome({ searchParams }: PageProps) {\n  const params = await searchParams;\n  const query = (params.q || '').trim().slice(0, 100);\n  const currentPage = Math.max(1, Number.parseInt(params.page || '1', 10) || 1);
   const token = (await cookies()).get('mf360_session')?.value;
   if (!token) redirect('/');
   const base = process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
@@ -24,12 +26,19 @@ export default async function PlatformHome() {
   if (identity.data?.role !== 'SUPER_ADMIN') redirect('/dashboard');
 
   let overview: Overview = { institutions: 0, activeInstitutions: 0, users: 0, recentInstitutions: [] };
+  let directory: Directory = { items: [], pagination: { page: currentPage, limit: 20, total: 0, pages: 0 } };
   let available = false;
   try {
-    const result = await fetch(`${base}/api/v1/platform/overview`, {
-      headers: { Authorization: `Bearer ${token}` }, cache: 'no-store',
-    });
-    if (result.ok) { const payload = await result.json(); overview = payload.data; available = true; }
+    const [summaryResponse, directoryResponse] = await Promise.all([
+      fetch(`${base}/api/v1/platform/overview`, {
+        headers: { Authorization: `Bearer ${token}` }, cache: 'no-store',
+      }),
+      fetch(`${base}/api/v1/platform/institutions?search=${encodeURIComponent(query)}&page=${currentPage}&limit=20`, {
+        headers: { Authorization: `Bearer ${token}` }, cache: 'no-store',
+      }),
+    ]);
+    if (summaryResponse.ok) { const payload = await summaryResponse.json(); overview = payload.data; available = true; }
+    if (directoryResponse.ok) { const payload = await directoryResponse.json(); directory = payload.data; }
   } catch {}
 
   return <div className="shell">
@@ -51,10 +60,20 @@ export default async function PlatformHome() {
         <article className="card"><div className="cardlabel">Utilisateurs institutionnels</div><div className="value">{overview.users}</div><div className="hint">Hors comptes propriétaires</div></article>
       </section>
       <section className="section">
-        <div className="sectionhead"><div><h2>Institutions récentes</h2><p className="sub">Vue administrative limitée aux informations de compte et d’inscription.</p></div></div>
-        <div className="tablewrap">{overview.recentInstitutions.length ? <table><thead><tr><th>Institution</th><th>Pays</th><th>Devise</th><th>Utilisateurs</th><th>Gestion</th><th>Création</th></tr></thead><tbody>
-          {overview.recentInstitutions.map((item) => <tr key={item.id}><td>{item.name}</td><td>{item.countryCode}</td><td>{item.currency}</td><td>{item.userCount}</td><td><InstitutionStatusControl id={item.id} isActive={item.isActive}/></td><td>{new Date(item.createdAt).toLocaleDateString('fr-FR')}</td></tr>)}
-        </tbody></table> : <div className="empty">Aucune institution enregistrée pour le moment. Les nouvelles institutions apparaîtront ici après leur inscription.</div>}</div>
+        <div className="sectionhead"><div><h2>Institutions</h2><p className="sub">Annuaire complet · informations administratives uniquement.</p></div></div>
+        <form className="platformsearch" action="/platform" method="get">
+          <input name="q" defaultValue={query} placeholder="Rechercher par nom, identifiant ou pays…" aria-label="Rechercher une institution"/>
+          <button type="submit">Rechercher</button>
+          {query && <a href="/platform">Effacer</a>}
+        </form>
+        <div className="directorymeta">{directory.pagination.total} institution(s) · Page {directory.pagination.page} sur {Math.max(1, directory.pagination.pages)}</div>
+        <div className="tablewrap">{directory.items.length ? <table><thead><tr><th>Institution</th><th>Pays</th><th>Devise</th><th>Utilisateurs</th><th>Gestion</th><th>Création</th></tr></thead><tbody>
+          {directory.items.map((item) => <tr key={item.id}><td><strong>{item.name}</strong><small className="slug">{item.slug}</small></td><td>{item.countryCode}</td><td>{item.currency}</td><td>{item.userCount}</td><td><InstitutionStatusControl id={item.id} isActive={item.isActive}/></td><td>{new Date(item.createdAt).toLocaleDateString('fr-FR')}</td></tr>)}
+        </tbody></table> : <div className="empty">{query ? 'Aucun résultat pour cette recherche.' : 'Aucune institution enregistrée pour le moment.'}</div>}</div>
+        {directory.pagination.pages > 1 && <div className="platformpagination">
+          {currentPage > 1 && <a href={`/platform?q=${encodeURIComponent(query)}&page=${currentPage - 1}`}>← Précédent</a>}
+          {currentPage < directory.pagination.pages && <a href={`/platform?q=${encodeURIComponent(query)}&page=${currentPage + 1}`}>Suivant →</a>}
+        </div>}
       </section>
       <p className="sub" style={{marginTop:24}}>Les données financières et les opérations internes des institutions restent isolées de cet espace propriétaire.</p>
     </main>
