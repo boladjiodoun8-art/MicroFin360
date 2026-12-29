@@ -4,7 +4,7 @@ import LogoutButton from '../ui/logout-button';
 import InstitutionStatusControl from '../ui/platform-institution-status';
 
 type Institution = {
-  id: string; name: string; countryCode: string; currency: string;
+  id: string; name: string; slug: string; countryCode: string; currency: string;
   isActive: boolean; createdAt: string; userCount: number;
 };
 type Overview = { institutions: number; activeInstitutions: number; users: number; recentInstitutions: Institution[] };
