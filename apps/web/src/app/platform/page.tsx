@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import LogoutButton from '../ui/logout-button';
+import InstitutionStatusControl from '../ui/platform-institution-status';
 
 type Institution = {
   id: string; name: string; countryCode: string; currency: string;
@@ -51,8 +52,8 @@ export default async function PlatformHome() {
       </section>
       <section className="section">
         <div className="sectionhead"><div><h2>Institutions récentes</h2><p className="sub">Vue administrative limitée aux informations de compte et d’inscription.</p></div></div>
-        <div className="tablewrap">{overview.recentInstitutions.length ? <table><thead><tr><th>Institution</th><th>Pays</th><th>Devise</th><th>Utilisateurs</th><th>Statut</th><th>Création</th></tr></thead><tbody>
-          {overview.recentInstitutions.map((item) => <tr key={item.id}><td>{item.name}</td><td>{item.countryCode}</td><td>{item.currency}</td><td>{item.userCount}</td><td><span className="status">{item.isActive ? 'Active' : 'Désactivée'}</span></td><td>{new Date(item.createdAt).toLocaleDateString('fr-FR')}</td></tr>)}
+        <div className="tablewrap">{overview.recentInstitutions.length ? <table><thead><tr><th>Institution</th><th>Pays</th><th>Devise</th><th>Utilisateurs</th><th>Gestion</th><th>Création</th></tr></thead><tbody>
+          {overview.recentInstitutions.map((item) => <tr key={item.id}><td>{item.name}</td><td>{item.countryCode}</td><td>{item.currency}</td><td>{item.userCount}</td><td><InstitutionStatusControl id={item.id} isActive={item.isActive}/></td><td>{new Date(item.createdAt).toLocaleDateString('fr-FR')}</td></tr>)}
         </tbody></table> : <div className="empty">Aucune institution enregistrée pour le moment. Les nouvelles institutions apparaîtront ici après leur inscription.</div>}</div>
       </section>
       <p className="sub" style={{marginTop:24}}>Les données financières et les opérations internes des institutions restent isolées de cet espace propriétaire.</p>
