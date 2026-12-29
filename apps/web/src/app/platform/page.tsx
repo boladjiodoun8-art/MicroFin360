@@ -11,7 +11,10 @@ type Overview = { institutions: number; activeInstitutions: number; users: numbe
 type Directory = { items: Institution[]; pagination: { page: number; limit: number; total: number; pages: number } };
 type PageProps = { searchParams: Promise<{ q?: string; page?: string }> };
 
-export default async function PlatformHome({ searchParams }: PageProps) {\n  const params = await searchParams;\n  const query = (params.q || '').trim().slice(0, 100);\n  const currentPage = Math.max(1, Number.parseInt(params.page || '1', 10) || 1);
+export default async function PlatformHome({ searchParams }: PageProps) {
+  const params = await searchParams;
+  const query = (params.q || '').trim().slice(0, 100);
+  const currentPage = Math.max(1, Number.parseInt(params.page || '1', 10) || 1);
   const token = (await cookies()).get('mf360_session')?.value;
   if (!token) redirect('/');
   const base = process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
