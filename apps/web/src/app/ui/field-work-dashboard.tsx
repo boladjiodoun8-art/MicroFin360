@@ -9,7 +9,7 @@ type Data={collections:Collection[];pendingRemittances:Remittance[];totalCollect
 
 export default function FieldWorkDashboard({credits,branches,currency,role}:{credits:Credit[];branches:Branch[];currency:string;role:string}){
  const [data,setData]=useState<Data>({collections:[],pendingRemittances:[],totalCollected:'0',collectionCount:0});
- const [creditId,setCreditId]=useState(''),[amount,setAmount]=useState(''),[branchId,setBranchId]=useState(branches[0]?.id||''),[received,setReceived]=useState<Record<string,string>>({});
+ const [creditId,setCreditId]=useState(''),[amount,setAmount]=useState(''),[branchId,setBranchId]=useState(branches[0]?.id||''),[received,setReceived]=useState<Record<string,string>>({}),[correctionAmounts,setCorrectionAmounts]=useState<Record<string,string>>({}),[correctionReasons,setCorrectionReasons]=useState<Record<string,string>>({});
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState(false);
  const eligible=useMemo(()=>credits.filter(c=>['DISBURSED','ACTIVE','OVERDUE'].includes(c.status)),[credits]);
  const money=(v:any)=>new Intl.NumberFormat('fr-FR',{style:'currency',currency,maximumFractionDigits:2}).format(Number(v)||0);
