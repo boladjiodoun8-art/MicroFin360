@@ -32,7 +32,7 @@ export class BranchesService {
 
   async getOne(tenantId: string, id: string, allowedBranchIds?: string[]): Promise<any> {
     const branch = await this.prisma.branch.findFirst({
-      where: { id, tenantId, ...(allowedBranchIds ? { id: { in: allowedBranchIds } } : {}) },
+      where: { id, tenantId, ...(allowedBranchIds ? { AND: [{ id: { in: allowedBranchIds } }] } : {}) },
       include: {
         _count: { select: { users: true, staffAssignments: true, clients: true, credits: true } },
       },
