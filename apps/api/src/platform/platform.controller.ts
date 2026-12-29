@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, NotFoundException, Param, Patch, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, NotFoundException, Param, Patch, Query, UseGuards } from '@nestjs/common';
 import { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -32,6 +32,50 @@ export class PlatformController {
           id: item.id, name: item.name, countryCode: item.countryCode, currency: item.currency,
           isActive: item.isActive, createdAt: item.createdAt, userCount: item._count.users,
         })),
+      },
+    };
+  }
+
+  @Get('institutions')
+  async listInstitutions(
+    @Query('search') search = '',
+    @Query('page') pageValue = '1',
+    @Query('limit') limitValue = '20',
+  ) {
+    const page = Math.max(1, Math.min(100000, Number.parseInt(pageValue, 10) || 1));
+    const limit = Math.max(1, Math.min(100, Number.parseInt(limitValue, 10) || 20));
+    const term = search.trim().slice(0, 100);
+    const where = term ? {
+      OR: [
+        { name: { contains: term, mode: 'insensitive' as const } },
+        { slug: { contains: term, mode: 'insensitive' as const } },
+        { countryCode: { contains: term, mode: 'insensitive' as const } },
+      ],
+    } : {};
+
+    const [total, rows] = await this.prisma.$transaction([
+      this.prisma.tenant.count({ where }),
+      this.prisma.tenant.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+        select: {
+          id: true, name: true, slug: true, countryCode: true, currency: true,
+          isActive: true, createdAt: true,
+          _count: { select: { users: true } },
+        },
+      }),
+    ]);
+    return {
+      success: true,
+      data: {
+        items: rows.map((item) => ({
+          id: item.id, name: item.name, slug: item.slug, countryCode: item.countryCode,
+          currency: item.currency, isActive: item.isActive, createdAt: item.createdAt,
+          userCount: item._count.users,
+        })),
+        pagination: { page, limit, total, pages: Math.ceil(total / limit) },
       },
     };
   }
