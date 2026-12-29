@@ -1,7 +1,11 @@
 import { Controller, Get, Module } from '@nestjs/common';
+import { PrismaModule } from './prisma/prisma.module';
+import { PrismaService } from './prisma/prisma.service';
 
 @Controller('health')
 class HealthController {
+  constructor(private readonly prisma: PrismaService) {}
+
   @Get()
   getHealth(): { success: true; data: { service: string; status: string } } {
     return {
@@ -9,9 +13,27 @@ class HealthController {
       data: { service: 'microfin360-api', status: 'ok' },
     };
   }
+
+  @Get('ready')
+  async getReadiness(): Promise<{
+    success: boolean;
+    data?: { database: string };
+    error?: { code: string; message: string };
+  }> {
+    try {
+      await this.prisma.$queryRaw`SELECT 1`;
+      return { success: true, data: { database: 'connected' } };
+    } catch {
+      return {
+        success: false,
+        error: { code: 'DATABASE_UNAVAILABLE', message: 'Database is not reachable' },
+      };
+    }
+  }
 }
 
 @Module({
+  imports: [PrismaModule],
   controllers: [HealthController],
 })
 export class AppModule {}
