@@ -26,7 +26,7 @@ export class FieldWorkService {
     else if (!['ADMIN', 'DIRECTOR'].includes(user.role)) where.branchId = { in: this.branchIds(user) };
     const [collections, pendingRemittances] = await Promise.all([
       this.prisma.fieldCollection.findMany({ where, include: { credit: { include: { client: true } }, agent: { select: { id: true, firstName: true, lastName: true } }, branch: true }, orderBy: { collectedAt: 'desc' } }),
-      this.prisma.fieldRemittance.findMany({ where: { tenantId: user.tenantId, status: { in: ['SUBMITTED', 'DISPUTED'] }, ...(user.role === 'CREDIT_AGENT' ? { agentId: user.sub } : (!['ADMIN', 'DIRECTOR'].includes(user.role) ? { branchId: { in: this.branchIds(user) } } : {}) ) }, include: { agent: { select: { firstName: true, lastName: true } }, branch: true }, orderBy: { submittedAt: 'desc' } }),
+      this.prisma.fieldRemittance.findMany({ where: { tenantId: user.tenantId, status: { in: ['SUBMITTED', 'DISPUTED'] }, ...(user.role === 'CREDIT_AGENT' ? { agentId: user.sub } : (!['ADMIN', 'DIRECTOR'].includes(user.role) ? { branchId: { in: this.branchIds(user) } } : {}) ) }, include: { agent: { select: { firstName: true, lastName: true } }, branch: true, collections: { include: { credit: { include: { client: true } } } } }, orderBy: { submittedAt: 'desc' } }),
     ]);
     const total = collections.reduce((sum, item) => sum.plus(item.amount), new Prisma.Decimal(0));
     return { success: true, data: { collections, pendingRemittances, totalCollected: total.toString(), collectionCount: collections.length } };
@@ -72,6 +72,32 @@ export class FieldWorkService {
       await tx.auditLog.create({ data: { tenantId: user.tenantId, userId: user.sub, action: 'CREATE', entityType: 'FieldRemittance', entityId: remittance.id, metadata: { branchId, expectedAmount: total.toString(), collectionCount: collections.length } } });
       await tx.eventOutbox.create({ data: { tenantId: user.tenantId, eventType: 'field.remittance.submitted', aggregateId: remittance.id, payload: { remittanceId: remittance.id, branchId, expectedAmount: total.toString(), collectionCount: collections.length } } });
       return remittance;
+    }, { isolationLevel: 'Serializable' } as any);
+    return { success: true, data: result };
+  }
+
+  async correctCollection(user: AuthenticatedUser, id: string, amountValue: string, reasonValue: string): Promise<any> {
+    if (!['ADMIN', 'DIRECTOR', 'BRANCH_MANAGER'].includes(user.role)) throw new ForbiddenException('Seul un responsable autorisé peut corriger une collecte.');
+    const amount = decimal(amountValue);
+    const reason = (reasonValue || '').trim();
+    if (amount.lessThanOrEqualTo(0)) throw new BadRequestException('Le montant corrigé doit être supérieur à zéro.');
+    if (reason.length < 8 || reason.length > 500) throw new BadRequestException('Le motif doit contenir entre 8 et 500 caractères.');
+    const result = await this.prisma.$transaction(async tx => {
+      const collection = await tx.fieldCollection.findFirst({ where: { id, tenantId: user.tenantId }, include: { remittance: true } });
+      if (!collection) throw new NotFoundException('Reçu de collecte introuvable.');
+      if (!this.canAccessBranch(user, collection.branchId)) throw new ForbiddenException('Cette collecte ne relève pas de votre agence.');
+      if (collection.status !== 'COLLECTED' || collection.remittance?.status === 'ACCEPTED' || collection.remittance?.status === 'SUBMITTED') throw new ConflictException('Une collecte remise ou en cours de vérification ne peut pas être corrigée.');
+      const previous = collection.amount;
+      if (previous.equals(amount)) throw new BadRequestException('Le nouveau montant est identique au montant initial.');
+      await tx.fieldCollectionCorrection.create({ data: { tenantId: user.tenantId, collectionId: collection.id, correctedById: user.sub, previousAmount: previous, correctedAmount: amount, reason } });
+      await tx.fieldCollection.update({ where: { id: collection.id }, data: { amount } });
+      if (collection.remittanceId) {
+        const sums = await tx.fieldCollection.aggregate({ where: { tenantId: user.tenantId, remittanceId: collection.remittanceId }, _sum: { amount: true } });
+        await tx.fieldRemittance.update({ where: { id: collection.remittanceId }, data: { expectedAmount: sums._sum.amount ?? amount, receivedAmount: null, difference: null, status: 'SUBMITTED', cashierId: null, receivedAt: null } });
+      }
+      await tx.auditLog.create({ data: { tenantId: user.tenantId, userId: user.sub, action: 'UPDATE', entityType: 'FieldCollection', entityId: collection.id, metadata: { previousAmount: previous.toString(), correctedAmount: amount.toString(), reason, remittanceId: collection.remittanceId } } });
+      await tx.eventOutbox.create({ data: { tenantId: user.tenantId, eventType: 'field.collection.corrected', aggregateId: collection.id, payload: { collectionId: collection.id, previousAmount: previous.toString(), correctedAmount: amount.toString(), reason } } });
+      return { id: collection.id, receiptNumber: collection.receiptNumber, previousAmount: previous.toString(), correctedAmount: amount.toString(), reason };
     }, { isolationLevel: 'Serializable' } as any);
     return { success: true, data: result };
   }
