@@ -42,7 +42,7 @@ export class UsersService {
     const target = await this.prisma.user.findFirst({ where: { id, tenantId } });
     if (!target) throw new NotFoundException('Utilisateur introuvable');
     if (id === actorId && dto.status === 'DISABLED') throw new BadRequestException('Vous ne pouvez pas désactiver votre propre compte');
-    if (dto.role === UserRole.SUPER_ADMIN) throw new BadRequestException('Le rôle SUPER_ADMIN est réservé à l’administration de la plateforme');
+    if (dto.role === 'SUPER_ADMIN') throw new BadRequestException('Le rôle SUPER_ADMIN est réservé à l’administration de la plateforme');
     if (dto.branchId) {
       const branch = await this.prisma.branch.findFirst({ where: { id: dto.branchId, tenantId, isActive: true }, select: { id: true } });
       if (!branch) throw new BadRequestException('Agence invalide ou inactive pour cette institution');
