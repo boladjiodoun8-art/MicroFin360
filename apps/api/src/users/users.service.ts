@@ -97,7 +97,7 @@ export class UsersService {
           data: branchIds.map((branchId) => ({ tenantId, userId: id, branchId, isPrimary: branchId === primaryBranchId })),
         });
       }
-      await tx.auditLog.create({ data: { tenantId, userId: actorId, action: 'UPDATE', entityType: 'USER', entityId: id, metadata: { previousRole: target.role, newRole: dto.role ?? target.role, previousStatus: target.status, newStatus: dto.status ?? target.status, branchIds: branchIds ?? undefined } } });
+      await tx.auditLog.create({ data: { tenantId, userId: actorId, action: 'UPDATE', entityType: 'USER', entityId: id, metadata: { previousRole: target.role, newRole: dto.role ?? target.role, previousStatus: target.status, newStatus: dto.status ?? target.status, ...(branchIds !== null ? { branchIds } : {}) } } });
       return tx.user.findFirst({
         where: { id, tenantId },
         select: { id: true, tenantId: true, branchId: true, email: true, firstName: true, lastName: true, role: true, status: true, createdAt: true,
