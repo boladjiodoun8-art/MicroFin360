@@ -16,7 +16,7 @@ export class UsersService {
     if (count !== ids.length) throw new BadRequestException('Une ou plusieurs agences sont invalides, inactives ou n’appartiennent pas à votre institution');
   }
 
-  async create(tenantId: string, dto: CreateUserDto): Promise<any> {
+  async create(tenantId: string, actorId: string, dto: CreateUserDto): Promise<any> {
     if (dto.role === 'SUPER_ADMIN') throw new BadRequestException('Le rôle SUPER_ADMIN est réservé à l’administration de la plateforme');
     const branchIds = [...new Set([...(dto.branchIds ?? []), ...(dto.branchId ? [dto.branchId] : [])])];
     await this.validateBranches(tenantId, branchIds);
@@ -33,6 +33,7 @@ export class UsersService {
       if (branchIds.length) await tx.userBranchAssignment.createMany({
         data: branchIds.map((branchId) => ({ tenantId, userId: user.id, branchId, isPrimary: branchId === primaryBranchId })),
       });
+      await tx.auditLog.create({ data: { tenantId, userId: actorId, action: 'CREATE', entityType: 'USER', entityId: user.id, metadata: { role: user.role, branchIds } } });
       return tx.user.findUnique({
         where: { id: user.id },
         select: { id: true, tenantId: true, branchId: true, email: true, firstName: true, lastName: true, role: true, status: true, createdAt: true,
@@ -66,8 +67,9 @@ export class UsersService {
     const target = await this.prisma.user.findFirst({ where: { id, tenantId } });
     if (!target) throw new NotFoundException('Utilisateur introuvable');
     if (id === actorId && dto.status === 'DISABLED') throw new BadRequestException('Vous ne pouvez pas désactiver votre propre compte');
+    if (id === actorId && dto.role !== undefined && dto.role !== target.role) throw new BadRequestException('Vous ne pouvez pas modifier votre propre rôle');
     if (dto.role === 'SUPER_ADMIN') throw new BadRequestException('Le rôle SUPER_ADMIN est réservé à l’administration de la plateforme');
-    if (target.role === 'ADMIN' && dto.status === 'DISABLED') {
+    if (target.role === 'ADMIN' && (dto.status === 'DISABLED' || (dto.role !== undefined && dto.role !== 'ADMIN')) && target.status === 'ACTIVE') {
       const activeAdmins = await this.prisma.user.count({ where: { tenantId, role: 'ADMIN', status: 'ACTIVE' } });
       if (activeAdmins <= 1) throw new BadRequestException('Impossible de désactiver le dernier administrateur actif');
     }
@@ -95,6 +97,7 @@ export class UsersService {
           data: branchIds.map((branchId) => ({ tenantId, userId: id, branchId, isPrimary: branchId === primaryBranchId })),
         });
       }
+      await tx.auditLog.create({ data: { tenantId, userId: actorId, action: 'UPDATE', entityType: 'USER', entityId: id, metadata: { previousRole: target.role, newRole: dto.role ?? target.role, previousStatus: target.status, newStatus: dto.status ?? target.status, branchIds: branchIds ?? undefined } } });
       return tx.user.findFirst({
         where: { id, tenantId },
         select: { id: true, tenantId: true, branchId: true, email: true, firstName: true, lastName: true, role: true, status: true, createdAt: true,
