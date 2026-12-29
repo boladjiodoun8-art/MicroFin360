@@ -53,6 +53,7 @@ export class CreditsService {
   }
 
   async getOne(user: AuthenticatedUser, id: string): Promise<any> {
+    if (!MANAGERS.includes(user.role) && !user.branchId) throw new NotFoundException('Dossier de crédit introuvable.');
     const credit = await this.prisma.credit.findFirst({ where: { id, tenantId: user.tenantId, ...this.branchScope(user) },
       include: { client: true, creditProduct: true, branch: true, installments: { orderBy: { sequence: 'asc' } }, payments: { orderBy: { receivedAt: 'desc' } } } });
     if (!credit) throw new NotFoundException('Dossier de crédit introuvable.');
