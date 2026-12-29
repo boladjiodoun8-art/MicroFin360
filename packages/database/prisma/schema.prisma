@@ -64,6 +64,22 @@ enum PaymentStatus {
   REVERSED
 }
 
+enum CashSessionStatus {
+  OPEN
+  CLOSED
+}
+
+enum CashMovementDirection {
+  INFLOW
+  OUTFLOW
+}
+
+enum CashMovementCategory {
+  DEPOSIT
+  WITHDRAWAL
+  CREDIT_REPAYMENT
+}
+
 enum AuditAction {
   CREATE
   UPDATE
@@ -96,6 +112,8 @@ model Tenant {
   creditProducts CreditProduct[]
   credits       Credit[]
   payments      Payment[]
+  cashSessions  CashSession[]
+  cashMovements CashMovement[]
   auditLogs     AuditLog[]
   notifications Notification[]
   outboxEvents  EventOutbox[]
@@ -123,6 +141,7 @@ model User {
   invitations UserInvitation[]
   auditLogs AuditLog[]
   createdCredits Credit[] @relation("CreditCreator")
+  cashSessions CashSession[]
 
   @@index([tenantId, role, status])
   @@index([branchId, status])
@@ -144,6 +163,7 @@ model Branch {
   staffAssignments UserBranchAssignment[]
   clients Client[]
   credits Credit[]
+  cashSessions CashSession[]
 
   @@unique([tenantId, code])
   @@index([tenantId, isActive])
@@ -292,13 +312,76 @@ model Payment {
   idempotencyKey String
   receivedAt     DateTime      @default(now())
   createdAt      DateTime      @default(now())
+  cashSessionId  String?       @db.Uuid
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   credit Credit @relation(fields: [tenantId, creditId], references: [tenantId, id], onDelete: Restrict)
+  cashSession CashSession? @relation(fields: [tenantId, cashSessionId], references: [tenantId, id], onDelete: Restrict)
+  allocation PaymentAllocation?
 
   @@unique([tenantId, idempotencyKey])
+  @@unique([tenantId, id])
   @@index([tenantId, receivedAt])
   @@index([creditId, status])
+  @@index([tenantId, cashSessionId])
+}
+
+model PaymentAllocation {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String   @db.Uuid
+  paymentId   String   @db.Uuid
+  feesAmount  Decimal  @default(0) @db.Decimal(18, 2)
+  interestAmount Decimal @default(0) @db.Decimal(18, 2)
+  principalAmount Decimal @default(0) @db.Decimal(18, 2)
+  createdAt   DateTime @default(now())
+
+  payment Payment @relation(fields: [tenantId, paymentId], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([paymentId])
+  @@index([tenantId, createdAt])
+}
+
+model CashSession {
+  id              String            @id @default(uuid()) @db.Uuid
+  tenantId        String            @db.Uuid
+  branchId        String            @db.Uuid
+  cashierId       String            @db.Uuid
+  status          CashSessionStatus @default(OPEN)
+  openingBalance  Decimal           @db.Decimal(18, 2)
+  closingExpected Decimal?          @db.Decimal(18, 2)
+  closingCounted  Decimal?          @db.Decimal(18, 2)
+  closingDifference Decimal?        @db.Decimal(18, 2)
+  openedAt        DateTime          @default(now())
+  closedAt        DateTime?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  branch Branch @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
+  cashier User @relation(fields: [tenantId, cashierId], references: [tenantId, id], onDelete: Restrict)
+  movements CashMovement[]
+  payments Payment[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, branchId, status])
+  @@index([tenantId, cashierId, status])
+}
+
+model CashMovement {
+  id            String                @id @default(uuid()) @db.Uuid
+  tenantId      String                @db.Uuid
+  cashSessionId String                @db.Uuid
+  direction     CashMovementDirection
+  category      CashMovementCategory
+  amount        Decimal               @db.Decimal(18, 2)
+  description   String
+  reference     String?
+  relatedEntityId String?
+  createdById   String                @db.Uuid
+  createdAt     DateTime              @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  cashSession CashSession @relation(fields: [tenantId, cashSessionId], references: [tenantId, id], onDelete: Restrict)
+
+  @@index([tenantId, cashSessionId, createdAt])
 }
 
 model AuditLog {

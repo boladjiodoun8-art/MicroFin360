@@ -114,3 +114,7 @@ tbody tr:hover{background:#f8fbfd}
 .activationform .field small{display:block;color:var(--muted);font-size:10px;margin-top:5px}
 .activationform .primary{width:100%}
 @media(max-width:760px){.invitationbox{padding:11px}.invitationbox input{font-size:10px}}
+
+/* Caisse et opérations financières */
+.cashbox{padding:22px;margin:0 0 18px}.cashbox h2{font:700 18px Manrope,sans-serif;margin:0}.cashhead{display:flex;align-items:center;justify-content:space-between;gap:14px}.cashbalance{font:800 clamp(28px,4vw,42px) Manrope;letter-spacing:-1.5px;margin-top:20px;color:#087f6b}.cashcolumns{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}.cashcolumns h3{font:700 14px Manrope;margin:0 0 12px}.cashrules{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 20px;color:var(--muted);font-size:12px;line-height:1.6}.cashrules p{margin:6px 0}.cashrules strong{color:var(--ink)}.cashbox .field{margin:12px 0}.cashbox .field input{width:100%;border:1px solid var(--line);border-radius:9px;padding:12px 13px}.cashbox .actionbtn{margin-top:12px;padding:11px 14px;font-size:11px}.cashbox .dangerbtn{background:#fff4f2;border-color:#f2d1cd;color:#b42318}
+@media(max-width:760px){.cashbox{padding:16px}.cashcolumns{grid-template-columns:1fr;gap:20px}.cashhead{align-items:flex-start;flex-direction:column}.cashbalance{font-size:30px}}

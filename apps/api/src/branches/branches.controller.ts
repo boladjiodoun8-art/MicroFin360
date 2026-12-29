@@ -20,14 +20,14 @@ export class BranchesController {
   }
 
   @Get()
-  @Roles('ADMIN', 'DIRECTOR', 'BRANCH_MANAGER')
+  @Roles('ADMIN', 'DIRECTOR', 'BRANCH_MANAGER', 'CASHIER')
   list(@CurrentUser() user: AuthenticatedUser, @Query('includeInactive') includeInactive?: string): Promise<any> {
-    const allowed = user.role === 'BRANCH_MANAGER' ? (user.branchIds ?? []) : undefined;
+    const allowed = ['BRANCH_MANAGER', 'CASHIER'].includes(user.role) ? (user.branchIds ?? []) : undefined;
     return this.branches.list(user.tenantId, user.role !== 'BRANCH_MANAGER' && includeInactive === 'true', allowed);
   }
 
   @Get(':id')
-  @Roles('ADMIN', 'DIRECTOR', 'BRANCH_MANAGER')
+  @Roles('ADMIN', 'DIRECTOR', 'BRANCH_MANAGER', 'CASHIER')
   getOne(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string): Promise<any> {
     const allowed = user.role === 'BRANCH_MANAGER' ? (user.branchIds ?? []) : undefined;
     return this.branches.getOne(user.tenantId, id, allowed);
