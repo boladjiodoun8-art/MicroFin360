@@ -20,6 +20,13 @@ export class AuthController {
   @Get('me')
   @UseGuards(JwtAuthGuard)
   async me(@CurrentUser() user: AuthenticatedUser): Promise<any> {
+    if (user.role === 'SUPER_ADMIN') {
+      const account = await this.prisma.user.findFirst({
+        where: { id: user.sub, tenantId: null, role: 'SUPER_ADMIN', status: 'ACTIVE' },
+        select: { id: true, email: true, firstName: true, lastName: true, role: true, tenantId: true },
+      });
+      return { success: true, data: account };
+    }
     const account = await this.prisma.user.findFirst({
       where: { id: user.sub, tenantId: user.tenantId, status: 'ACTIVE' },
       select: { id: true, email: true, firstName: true, lastName: true, role: true, tenantId: true, branchId: true, tenant: { select: { name: true, currency: true } }, branch: { select: { id: true, name: true, code: true } }, branchAssignments: { where: { branch: { isActive: true } }, select: { isPrimary: true, branch: { select: { id: true, name: true, code: true } } } } },
