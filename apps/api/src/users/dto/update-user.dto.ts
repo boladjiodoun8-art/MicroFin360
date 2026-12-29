@@ -1,7 +1,6 @@
-import { IsEnum, IsOptional, IsUUID } from 'class-validator';
-import { UserRole, UserStatus } from '@prisma/client';
+import { IsIn, IsOptional, IsUUID } from 'class-validator';
 export class UpdateUserDto {
-  @IsOptional() @IsEnum(UserRole) role?: UserRole;
-  @IsOptional() @IsEnum(UserStatus) status?: UserStatus;
+  @IsOptional() @IsIn(['ADMIN', 'DIRECTOR', 'BRANCH_MANAGER', 'CREDIT_AGENT', 'CASHIER']) role?: string;
+  @IsOptional() @IsIn(['ACTIVE', 'INVITED', 'DISABLED']) status?: string;
   @IsOptional() @IsUUID() branchId?: string | null;
 }
