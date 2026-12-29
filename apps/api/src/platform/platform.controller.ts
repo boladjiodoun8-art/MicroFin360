@@ -120,7 +120,7 @@ export class PlatformController {
     @CurrentUser() actor: AuthenticatedUser,
     @Param('id') tenantId: string,
     @Body() body: { firstName?: string; lastName?: string; email?: string; role?: string; branchId?: string },
-  ) {
+  ): Promise<any> {
     const firstName = body.firstName?.trim();
     const lastName = body.lastName?.trim();
     const email = body.email?.trim().toLowerCase();
