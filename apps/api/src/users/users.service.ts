@@ -29,6 +29,7 @@ export class UsersService {
     if (dto.role === 'SUPER_ADMIN') throw new BadRequestException('Le rôle SUPER_ADMIN est réservé à l’administration de la plateforme');
     if (actor.role === 'BRANCH_MANAGER' && !BRANCH_TEAM_ROLES.includes(dto.role)) throw new ForbiddenException('Un Chef d’agence peut créer uniquement les comptes opérationnels de son agence.');
     const branchIds = [...new Set([...(dto.branchIds ?? []), ...(dto.branchId ? [dto.branchId] : [])])];
+    if (['BRANCH_MANAGER', 'CREDIT_AGENT', 'CASHIER', 'TONTINIER'].includes(dto.role) && !branchIds.length) throw new BadRequestException('Affectez ce collaborateur à au moins une agence.');
     this.assertBranchScope(actor, branchIds);
     await this.validateBranches(actor.tenantId, branchIds);
     const primaryBranchId = dto.branchId ?? branchIds[0] ?? null;
