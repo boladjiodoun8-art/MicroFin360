@@ -3,7 +3,7 @@ export class CreateUserDto {
   @IsEmail() @MaxLength(180) email!: string;
   @IsString() @MinLength(2) @MaxLength(80) firstName!: string;
   @IsString() @MinLength(2) @MaxLength(80) lastName!: string;
-  @IsIn(['ADMIN', 'DIRECTOR', 'BRANCH_MANAGER', 'CREDIT_AGENT', 'CASHIER']) role!: string;
+  @IsIn(['ADMIN', 'DIRECTOR', 'BRANCH_MANAGER', 'CREDIT_AGENT', 'CASHIER', 'TONTINIER']) role!: string;
   @IsOptional() @IsUUID() branchId?: string;
   @IsOptional() @IsArray() @ArrayUnique() @IsUUID('all', { each: true }) branchIds?: string[];
 }
