@@ -115,6 +115,7 @@ export class FieldWorkService {
           await tx.auditLog.create({ data: { tenantId: user.tenantId, userId: user.sub, action: 'PAYMENT', entityType: 'FieldCollection', entityId: collection.id, metadata: { paymentId: payment.id, amount: collection.amount.toString(), remittanceId: remittance.id, cashierId: user.sub } } });
         }
         const updated = await tx.fieldRemittance.update({ where: { id: remittance.id }, data: { cashierId: user.sub, receivedAmount: received, difference: new Prisma.Decimal(0), status: 'ACCEPTED', receivedAt: new Date() } });
+        await tx.auditLog.create({ data: { tenantId: user.tenantId, userId: user.sub, action: 'UPDATE', entityType: 'FieldRemittance', entityId: remittance.id, metadata: { expected: remittance.expectedAmount.toString(), received: received.toString(), difference: '0', status: 'ACCEPTED', collectionCount: remittance.collections.length } } });
         await tx.eventOutbox.create({ data: { tenantId: user.tenantId, eventType: 'field.remittance.accepted', aggregateId: remittance.id, payload: { remittanceId: remittance.id, amount: received.toString(), collectionCount: remittance.collections.length } } });
         return { remittance: updated, postedPayments: remittance.collections.length };
       }, { isolationLevel: 'Serializable' } as any);
