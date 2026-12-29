@@ -1,0 +1,11 @@
+{
+  "name": "microfin360",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "dev:api": "pnpm --filter @microfin360/api start:dev",
+    "build:api": "pnpm --filter @microfin360/api build",
+    "lint": "pnpm -r lint"
+  }
+}
