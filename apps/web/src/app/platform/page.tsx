@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import LogoutButton from '../ui/logout-button';
 import InstitutionStatusControl from '../ui/platform-institution-status';
+import PlatformInvitationForm from '../ui/platform-invitation-form';
 
 type Person = { id: string; firstName: string; lastName: string; email: string; role: string; status: string };
 type Branch = { id: string; code: string; name: string; address?: string | null; isActive: boolean; personnel: Person[] };
@@ -76,12 +77,13 @@ export default async function PlatformHome({ searchParams }: PageProps) {
           <summary><span className="tree-icon">▣</span><span className="institution-name"><strong>{item.name}</strong><small>{item.slug} · {item.countryCode} · {item.currency}</small></span><span className={item.isActive ? 'status' : 'status status-muted'}>{item.isActive ? 'Active' : 'Suspendue'}</span><span className="tree-count">{item.branchCount} agence(s) · {item.userCount} utilisateur(s)</span></summary>
           <div className="institution-content">
             <div className="tree-group"><div className="tree-group-title">Direction générale</div>
+              <PlatformInvitationForm institutionId={item.id} roles={['ADMIN','DIRECTOR']}/>
               {item.directors.length ? item.directors.map(person => <div className="tree-person" key={person.id}><strong>{person.firstName} {person.lastName}</strong><span>Directeur général · {person.email}</span></div>) : <div className="tree-empty">Directeur général non encore désigné.</div>}
             </div>
             <div className="tree-group"><div className="tree-group-title">Agences et équipes</div>
               {item.branches.length ? item.branches.map(branch => <div className="branch-node" key={branch.id}>
                 <div className="branch-heading"><strong>{branch.name}</strong><span>{branch.code}</span><span className={branch.isActive ? 'status' : 'status status-muted'}>{branch.isActive ? 'Active' : 'Inactive'}</span></div>
-                <div className="branch-team">{branch.personnel.length ? branch.personnel.map(person => <div className="tree-person" key={person.id}><strong>{person.firstName} {person.lastName}</strong><span>{roleNames[person.role] || person.role} · {person.email}</span></div>) : <div className="tree-empty">Aucun collaborateur affecté à cette agence.</div>}</div>
+                <div className="branch-team">{branch.personnel.length ? branch.personnel.map(person => <div className="tree-person" key={person.id}><strong>{person.firstName} {person.lastName}</strong><span>{roleNames[person.role] || person.role} · {person.email}</span></div>) : <div className="tree-empty">Aucun collaborateur affecté à cette agence.</div>}<PlatformInvitationForm institutionId={item.id} branchId={branch.id} branchName={branch.name} roles={['BRANCH_MANAGER']}/></div>
               </div>) : <div className="tree-empty">Aucune agence enregistrée.</div>}
             </div>
             <div className="institution-actions"><span>{item.userCount} compte(s) · Créée le {new Date(item.createdAt).toLocaleDateString('fr-FR')}</span><InstitutionStatusControl id={item.id} isActive={item.isActive}/></div>
