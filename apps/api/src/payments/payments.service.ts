@@ -93,7 +93,8 @@ export class PaymentsService {
         if (!credit) throw new NotFoundException('Crédit décaissé introuvable dans votre périmètre.');
         let session: any = null;
         if (dto.method === 'CASH') {
-          session = await tx.cashSession.findFirst({ where: { tenantId: user.tenantId, cashierId: user.sub, branchId: credit.branchId ?? undefined, status: 'OPEN' } });
+          if (!credit.branchId) throw new ConflictException('Ce crédit n’est rattaché à aucune agence : le remboursement en espèces est bloqué.');
+          session = await tx.cashSession.findFirst({ where: { tenantId: user.tenantId, cashierId: user.sub, branchId: credit.branchId, status: 'OPEN' } });
           if (!session) throw new ConflictException('Un remboursement en espèces exige une caisse ouverte dans l’agence du crédit.');
         }
         const sums = await tx.paymentAllocation.aggregate({ where: { tenantId: user.tenantId, payment: { creditId, status: 'CONFIRMED' } }, _sum: { feesAmount: true, interestAmount: true, principalAmount: true } });

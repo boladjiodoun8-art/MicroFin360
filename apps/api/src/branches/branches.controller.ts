@@ -29,7 +29,7 @@ export class BranchesController {
   @Get(':id')
   @Roles('ADMIN', 'DIRECTOR', 'BRANCH_MANAGER', 'CASHIER')
   getOne(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string): Promise<any> {
-    const allowed = user.role === 'BRANCH_MANAGER' ? (user.branchIds ?? []) : undefined;
+    const allowed = ['BRANCH_MANAGER', 'CASHIER'].includes(user.role) ? (user.branchIds ?? []) : undefined;
     return this.branches.getOne(user.tenantId, id, allowed);
   }
 
