@@ -18,7 +18,7 @@ export class UsersService {
     if (exists) throw new ConflictException('Cette adresse e-mail est déjà utilisée');
     const passwordHash = await bcrypt.hash(dto.password, 12);
     const user = await this.prisma.user.create({
-      data: { tenantId, branchId: dto.branchId || null, email, passwordHash, firstName: dto.firstName.trim(), lastName: dto.lastName.trim(), role: dto.role, status: 'ACTIVE' },
+      data: { tenantId, branchId: dto.branchId || null, email, passwordHash, firstName: dto.firstName.trim(), lastName: dto.lastName.trim(), role: dto.role as any, status: 'ACTIVE' },
       select: { id: true, tenantId: true, branchId: true, email: true, firstName: true, lastName: true, role: true, status: true, createdAt: true },
     });
     return user;
