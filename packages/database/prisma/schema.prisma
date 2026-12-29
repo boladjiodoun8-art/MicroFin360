@@ -1,0 +1,318 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  ADMIN
+  DIRECTOR
+  BRANCH_MANAGER
+  CREDIT_AGENT
+  CASHIER
+}
+
+enum UserStatus {
+  ACTIVE
+  INVITED
+  DISABLED
+}
+
+enum ClientStatus {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+enum CreditStatus {
+  DRAFT
+  REQUESTED
+  UNDER_ANALYSIS
+  APPROVED
+  REFUSED
+  DISBURSED
+  ACTIVE
+  OVERDUE
+  COMPLETED
+  CANCELLED
+  DEFAULTED
+}
+
+enum InstallmentStatus {
+  PENDING
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  MOBILE_MONEY
+  BANK_TRANSFER
+  CHEQUE
+  OTHER
+}
+
+enum PaymentStatus {
+  CONFIRMED
+  CANCELLED
+  REVERSED
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  ARCHIVE
+  APPROVE
+  REFUSE
+  DISBURSE
+  PAYMENT
+  CANCEL
+  LOGIN
+  LOGOUT
+  CONFIGURE
+}
+
+model Tenant {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String
+  slug        String   @unique
+  countryCode String   @db.VarChar(2)
+  currency    String   @db.VarChar(3)
+  timezone    String   @default("Africa/Porto-Novo")
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users         User[]
+  branches      Branch[]
+  clients       Client[]
+  creditProducts CreditProduct[]
+  credits       Credit[]
+  payments      Payment[]
+  auditLogs     AuditLog[]
+  notifications Notification[]
+  outboxEvents  EventOutbox[]
+
+  @@index([countryCode, isActive])
+}
+
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  tenantId     String?    @db.Uuid
+  branchId     String?    @db.Uuid
+  email        String     @unique
+  passwordHash String
+  firstName    String
+  lastName     String
+  role         UserRole
+  status       UserStatus @default(INVITED)
+  lastLoginAt  DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  tenant  Tenant? @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  branch  Branch? @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  auditLogs AuditLog[]
+
+  @@index([tenantId, role, status])
+  @@index([branchId, status])
+}
+
+model Branch {
+  id        String   @id @default(uuid()) @db.Uuid
+  tenantId  String   @db.Uuid
+  code      String
+  name      String
+  address   String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant  Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  users   User[]
+  clients Client[]
+  credits Credit[]
+
+  @@unique([tenantId, code])
+  @@index([tenantId, isActive])
+}
+
+model Client {
+  id             String       @id @default(uuid()) @db.Uuid
+  tenantId       String       @db.Uuid
+  branchId       String?      @db.Uuid
+  clientNumber   String
+  firstName      String
+  lastName       String
+  phone          String?
+  email          String?
+  address        String?
+  occupation     String?
+  estimatedIncome Decimal?    @db.Decimal(18, 2)
+  estimatedCosts  Decimal?    @db.Decimal(18, 2)
+  status         ClientStatus @default(ACTIVE)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  archivedAt     DateTime?
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  branch  Branch? @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  credits Credit[]
+
+  @@unique([tenantId, clientNumber])
+  @@index([tenantId, lastName, firstName])
+  @@index([tenantId, phone])
+  @@index([branchId, status])
+}
+
+model CreditProduct {
+  id              String   @id @default(uuid()) @db.Uuid
+  tenantId        String   @db.Uuid
+  code            String
+  name            String
+  description     String?
+  minAmount       Decimal  @db.Decimal(18, 2)
+  maxAmount       Decimal  @db.Decimal(18, 2)
+  annualRate      Decimal  @db.Decimal(9, 6)
+  durationMin     Int
+  durationMax     Int
+  installmentUnit String
+  calculationMethod String
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant  Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  credits Credit[]
+
+  @@unique([tenantId, code])
+  @@index([tenantId, isActive])
+}
+
+model Credit {
+  id                String       @id @default(uuid()) @db.Uuid
+  tenantId          String       @db.Uuid
+  branchId          String?      @db.Uuid
+  clientId          String       @db.Uuid
+  creditProductId   String       @db.Uuid
+  creditNumber      String
+  status            CreditStatus @default(DRAFT)
+  principalAmount   Decimal      @db.Decimal(18, 2)
+  interestAmount    Decimal      @default(0) @db.Decimal(18, 2)
+  feesAmount        Decimal      @default(0) @db.Decimal(18, 2)
+  totalDue          Decimal      @db.Decimal(18, 2)
+  outstandingBalance Decimal     @db.Decimal(18, 2)
+  requestedAt       DateTime?
+  approvedAt        DateTime?
+  disbursedAt       DateTime?
+  maturityDate      DateTime?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  tenant       Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  branch       Branch?      @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  client       Client       @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  creditProduct CreditProduct @relation(fields: [creditProductId], references: [id], onDelete: Restrict)
+  installments Installment[]
+  payments     Payment[]
+
+  @@unique([tenantId, creditNumber])
+  @@index([tenantId, status, createdAt])
+  @@index([clientId, status])
+}
+
+model Installment {
+  id              String            @id @default(uuid()) @db.Uuid
+  creditId        String            @db.Uuid
+  sequence        Int
+  dueDate         DateTime
+  principalDue    Decimal           @db.Decimal(18, 2)
+  interestDue     Decimal           @default(0) @db.Decimal(18, 2)
+  feesDue         Decimal           @default(0) @db.Decimal(18, 2)
+  totalDue        Decimal           @db.Decimal(18, 2)
+  amountPaid      Decimal           @default(0) @db.Decimal(18, 2)
+  status          InstallmentStatus @default(PENDING)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  credit Credit @relation(fields: [creditId], references: [id], onDelete: Restrict)
+
+  @@unique([creditId, sequence])
+  @@index([dueDate, status])
+}
+
+model Payment {
+  id             String        @id @default(uuid()) @db.Uuid
+  tenantId       String        @db.Uuid
+  creditId       String        @db.Uuid
+  amount         Decimal       @db.Decimal(18, 2)
+  method         PaymentMethod
+  status         PaymentStatus @default(CONFIRMED)
+  reference      String?
+  idempotencyKey String
+  receivedAt     DateTime      @default(now())
+  createdAt      DateTime      @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  credit Credit @relation(fields: [creditId], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, receivedAt])
+  @@index([creditId, status])
+}
+
+model AuditLog {
+  id         String      @id @default(uuid()) @db.Uuid
+  tenantId   String?     @db.Uuid
+  userId     String?     @db.Uuid
+  action     AuditAction
+  entityType String
+  entityId   String?
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime    @default(now())
+
+  tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  user   User?   @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, createdAt])
+  @@index([entityType, entityId])
+}
+
+model Notification {
+  id        String   @id @default(uuid()) @db.Uuid
+  tenantId  String   @db.Uuid
+  userId    String?  @db.Uuid
+  channel   String
+  title     String
+  body      String
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, userId, readAt, createdAt])
+}
+
+model EventOutbox {
+  id          String    @id @default(uuid()) @db.Uuid
+  tenantId    String?   @db.Uuid
+  eventType   String
+  aggregateId String
+  payload     Json
+  occurredAt  DateTime  @default(now())
+  processedAt DateTime?
+  attempts    Int       @default(0)
+  lastError   String?
+
+  tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@index([processedAt, occurredAt])
+  @@index([tenantId, eventType, occurredAt])
+}
