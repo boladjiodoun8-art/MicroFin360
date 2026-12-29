@@ -10,19 +10,32 @@ import { UpdateBranchDto } from './dto/update-branch.dto';
 
 @Controller('branches')
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('ADMIN', 'DIRECTOR')
 export class BranchesController {
   constructor(private readonly branches: BranchesService) {}
-  @Post() create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateBranchDto): Promise<any> {
+
+  @Post()
+  @Roles('ADMIN', 'DIRECTOR')
+  create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateBranchDto): Promise<any> {
     return this.branches.create(user.tenantId, dto);
   }
-  @Get() list(@CurrentUser() user: AuthenticatedUser, @Query('includeInactive') includeInactive?: string): Promise<any> {
-    return this.branches.list(user.tenantId, includeInactive === 'true');
+
+  @Get()
+  @Roles('ADMIN', 'DIRECTOR', 'BRANCH_MANAGER')
+  list(@CurrentUser() user: AuthenticatedUser, @Query('includeInactive') includeInactive?: string): Promise<any> {
+    const allowed = user.role === 'BRANCH_MANAGER' ? (user.branchIds ?? []) : undefined;
+    return this.branches.list(user.tenantId, user.role !== 'BRANCH_MANAGER' && includeInactive === 'true', allowed);
   }
-  @Get(':id') getOne(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string): Promise<any> {
-    return this.branches.getOne(user.tenantId, id);
+
+  @Get(':id')
+  @Roles('ADMIN', 'DIRECTOR', 'BRANCH_MANAGER')
+  getOne(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string): Promise<any> {
+    const allowed = user.role === 'BRANCH_MANAGER' ? (user.branchIds ?? []) : undefined;
+    return this.branches.getOne(user.tenantId, id, allowed);
   }
-  @Patch(':id') update(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string, @Body() dto: UpdateBranchDto): Promise<any> {
+
+  @Patch(':id')
+  @Roles('ADMIN', 'DIRECTOR')
+  update(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string, @Body() dto: UpdateBranchDto): Promise<any> {
     return this.branches.update(user.tenantId, id, dto);
   }
 }
