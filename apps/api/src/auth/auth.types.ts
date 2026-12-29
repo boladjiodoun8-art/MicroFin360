@@ -3,5 +3,6 @@ export interface AuthenticatedUser {
   tenantId: string;
   role: string;
   branchId: string | null;
+  branchIds?: string[];
   email: string;
 }
