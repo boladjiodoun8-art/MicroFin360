@@ -10,19 +10,11 @@ import { UsersService } from './users.service';
 
 @Controller('users')
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('ADMIN')
+@Roles('ADMIN', 'DIRECTOR', 'BRANCH_MANAGER')
 export class UsersController {
   constructor(private readonly users: UsersService) {}
-  @Post() create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateUserDto): Promise<any> {
-    return this.users.create(user.tenantId, user.sub, dto);
-  }
-  @Get() list(@CurrentUser() user: AuthenticatedUser): Promise<any> {
-    return this.users.list(user.tenantId);
-  }
-  @Get(':id') getOne(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string): Promise<any> {
-    return this.users.getOne(user.tenantId, id);
-  }
-  @Patch(':id') update(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string, @Body() dto: UpdateUserDto): Promise<any> {
-    return this.users.update(user.tenantId, user.sub, id, dto);
-  }
+  @Post() create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateUserDto): Promise<any> { return this.users.create(user, dto); }
+  @Get() list(@CurrentUser() user: AuthenticatedUser): Promise<any> { return this.users.list(user); }
+  @Get(':id') getOne(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string): Promise<any> { return this.users.getOne(user, id); }
+  @Patch(':id') update(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string, @Body() dto: UpdateUserDto): Promise<any> { return this.users.update(user, id, dto); }
 }
