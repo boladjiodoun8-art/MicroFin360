@@ -10,6 +10,10 @@ Dernière mise à jour : 2026-12-29
 - Connexion par e-mail/mot de passe avec hachage bcrypt et jeton JWT d'accès de 15 minutes.
 - Route protégée de consultation du compte connecté.
 - API clients : création, liste paginée/recherche et consultation individuelle.
+- API agences : création, liste, consultation, modification et désactivation contrôlée ; accès réservé aux ADMIN/DIRECTOR.
+- API utilisateurs : création avec mot de passe haché, liste, consultation, modification du rôle/statut/agence ; accès réservé aux ADMIN.
+- Contrôle de rôles centralisé et exclusion du rôle SUPER_ADMIN des créations/modifications faites par une institution.
+- Cloisonnement des clients par agence pour les profils non ADMIN/DIRECTOR ; le tenant et le rôle sont issus du compte vérifié en base.
 - Le tenant des opérations clients provient du JWT vérifié ; le tenant envoyé par le navigateur n'est pas utilisé comme autorité.
 - Chaque requête protégée revérifie en base que l'utilisateur et son institution sont toujours actifs ; la désactivation prend donc effet même avant l'expiration du JWT.
 - Validation globale des DTO avec rejet des propriétés non autorisées.
