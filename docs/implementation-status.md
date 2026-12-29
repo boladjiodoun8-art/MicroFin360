@@ -11,6 +11,7 @@ Dernière mise à jour : 2026-12-29
 - Route protégée de consultation du compte connecté.
 - API clients : création, liste paginée/recherche et consultation individuelle.
 - Le tenant des opérations clients provient du JWT vérifié ; le tenant envoyé par le navigateur n'est pas utilisé comme autorité.
+- Chaque requête protégée revérifie en base que l'utilisateur et son institution sont toujours actifs ; la désactivation prend donc effet même avant l'expiration du JWT.
 - Validation globale des DTO avec rejet des propriétés non autorisées.
 
 ## À construire ensuite
