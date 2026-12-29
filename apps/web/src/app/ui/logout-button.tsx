@@ -1,0 +1,2 @@
+'use client';
+export default function LogoutButton(){async function logout(){await fetch('/api/logout',{method:'POST'});window.location.assign('/');}return <button className="logout" onClick={logout}>Déconnexion</button>;}
