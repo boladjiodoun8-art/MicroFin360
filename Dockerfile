@@ -1,7 +1,7 @@
 FROM node:22-bookworm-slim
 
 WORKDIR /app
-RUN corepack enable && corepack prepare pnpm@11.0.0 --activate
+RUN corepack enable && corepack prepare pnpm@12.31.0 --activate
 
 # Install the complete workspace so Prisma and shared packages resolve consistently.
 COPY . .
