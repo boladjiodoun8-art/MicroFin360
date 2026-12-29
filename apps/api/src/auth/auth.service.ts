@@ -1,7 +1,7 @@
-import { ConflictException, Injectable, OnModuleInit, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, OnModuleInit, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
-import { randomUUID, scrypt as scryptCallback, timingSafeEqual } from 'crypto';
+import { createHash, randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
@@ -65,6 +65,39 @@ export class AuthService implements OnModuleInit {
       return { tenant: createdTenant, user };
     });
     return this.issueToken(tenant.user);
+  }
+
+  async acceptInvitation(input: { token: string; password: string }) {
+    const tokenHash = createHash('sha256').update(input.token).digest('hex');
+    const passwordHash = await bcrypt.hash(input.password, 12);
+    const now = new Date();
+    const activated = await this.prisma.$transaction(async (tx) => {
+      const invitation = await tx.userInvitation.findUnique({
+        where: { tokenHash },
+        include: { user: true, tenant: { select: { isActive: true } } },
+      });
+      if (!invitation || invitation.usedAt || invitation.expiresAt <= now ||
+          invitation.user.status !== 'INVITED' || !invitation.tenant.isActive) {
+        throw new BadRequestException('Ce lien d’activation est invalide, expiré ou déjà utilisé.');
+      }
+      const claimed = await tx.userInvitation.updateMany({
+        where: { id: invitation.id, usedAt: null, expiresAt: { gt: now } },
+        data: { usedAt: now },
+      });
+      if (claimed.count !== 1) throw new BadRequestException('Ce lien d’activation est invalide, expiré ou déjà utilisé.');
+      const updated = await tx.user.updateMany({
+        where: { id: invitation.userId, tenantId: invitation.tenantId, status: 'INVITED' },
+        data: { passwordHash, status: 'ACTIVE' },
+      });
+      if (updated.count !== 1) throw new BadRequestException('Ce compte ne peut plus être activé.');
+      await tx.auditLog.create({
+        data: { tenantId: invitation.tenantId, userId: invitation.userId, action: 'UPDATE',
+          entityType: 'USER', entityId: invitation.userId, metadata: { activation: 'INVITATION_ACCEPTED' } },
+      });
+      return { id: invitation.user.id, email: invitation.user.email, firstName: invitation.user.firstName,
+        lastName: invitation.user.lastName, role: invitation.user.role, tenantId: invitation.tenantId };
+    });
+    return this.issueToken(activated);
   }
 
   async login(input: LoginDto) {
