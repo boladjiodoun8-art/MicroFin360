@@ -119,6 +119,7 @@ model User {
   tenant  Tenant? @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   branch  Branch? @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
   auditLogs AuditLog[]
+  createdCredits Credit[] @relation("CreditCreator")
 
   @@index([tenantId, role, status])
   @@index([branchId, status])
@@ -206,6 +207,7 @@ model Credit {
   clientId          String       @db.Uuid
   creditProductId   String       @db.Uuid
   creditNumber      String
+  createdById       String?      @db.Uuid
   status            CreditStatus @default(DRAFT)
   principalAmount   Decimal      @db.Decimal(18, 2)
   interestAmount    Decimal      @default(0) @db.Decimal(18, 2)
@@ -223,6 +225,7 @@ model Credit {
   branch       Branch?      @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
   client       Client       @relation(fields: [tenantId, clientId], references: [tenantId, id], onDelete: Restrict)
   creditProduct CreditProduct @relation(fields: [tenantId, creditProductId], references: [tenantId, id], onDelete: Restrict)
+  createdBy User? @relation("CreditCreator", fields: [createdById], references: [id], onDelete: Restrict)
   installments Installment[]
   payments     Payment[]
 
