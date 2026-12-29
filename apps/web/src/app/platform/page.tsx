@@ -16,7 +16,7 @@ type PageProps = { searchParams: Promise<{ q?: string; page?: string }> };
 const roleNames: Record<string, string> = {
   ADMIN: 'Administrateur institution', DIRECTOR: 'Directeur général',
   BRANCH_MANAGER: 'Chef d’agence', CREDIT_AGENT: 'Chargé de crédit',
-  CASHIER: 'Caissier', TONTINIER: 'Tontinier', SUPER_ADMIN: 'Administrateur propriétaire',
+  CASHIER: 'Caissier', TONTINIER: 'Tontinier', SUPER_ADMIN: 'ADMIN GESTmFin360',
 };
 
 export default async function PlatformHome({ searchParams }: PageProps) {
@@ -49,14 +49,14 @@ export default async function PlatformHome({ searchParams }: PageProps) {
   return <div className="shell">
     <aside className="sidebar">
       <div className="brand">GEST<span>mFin360</span></div>
-      <div className="navlabel">ESPACE PROPRIÉTAIRE</div>
+      <div className="navlabel">ESPACE ADMIN GESTmFin360</div>
       <nav className="nav"><a className="active" href="/platform">Vue d’ensemble</a><a href="#institutions">Institutions & organisations</a></nav>
-      <div className="sidefoot">Administration centrale<br/>Propriétaire de GESTmFin360</div>
+      <div className="sidefoot">Administration centrale<br/>Administration de GESTmFin360</div>
     </aside>
     <main className="main">
       <header className="top">
-        <div><div className="eyebrow">CONSOLE PROPRIÉTAIRE · GESTmFin360</div><h1 className="heading">Bienvenue, {identity.data.firstName}.</h1><p className="sub">Vue centrale des institutions, directions générales, agences et équipes.</p></div>
-        <div className="accounttools"><div className="userpill"><strong>Administrateur propriétaire</strong><span>{identity.data.email}</span></div><LogoutButton/></div>
+        <div><div className="eyebrow">CONSOLE ADMIN · GESTmFin360</div><h1 className="heading">Bienvenue, {identity.data.firstName}.</h1><p className="sub">Administration centrale des institutions, directions générales, agences et équipes.</p></div>
+        <div className="accounttools"><div className="userpill"><strong>ADMIN GESTmFin360</strong><span>{identity.data.email}</span></div><LogoutButton/></div>
       </header>
       {!available && <div className="notice">Les indicateurs de la plateforme sont momentanément indisponibles.</div>}
       <section className="cards">
