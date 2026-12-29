@@ -30,6 +30,6 @@ Dernière mise à jour : 2026-12-29
 - Monitoring, sauvegardes, restauration, audit de sécurité et déploiement.
 
 ## Limites et sécurité
-L'authentification et le filtrage tenant de l'API clients constituent une première tranche, pas une certification de sécurité. Le périmètre d'accès par agence et la séparation des fonctions ne sont pas encore appliqués. Le jeton d'accès n'est pas accompagné d'un mécanisme de renouvellement/révocation.
+L'authentification, les contrôles de rôles et le filtrage tenant/agence sur l'API clients constituent une première tranche, pas une certification de sécurité. Le périmètre agence doit encore être étendu et testé sur tous les futurs modules ; les permissions métier fines et la séparation complète des fonctions restent à appliquer. Le jeton d'accès n'est pas accompagné d'un mécanisme de renouvellement/révocation.
 
 **Ne pas utiliser ce logiciel avec des données personnelles réelles ni pour exécuter des transactions financières à ce stade.** Les migrations, le build, les tests multi-tenant et les contrôles de sécurité doivent être validés avant un pilote réel.
