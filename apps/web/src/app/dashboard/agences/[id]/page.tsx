@@ -2,7 +2,7 @@ import { cookies } from 'next/headers';
 import { redirect, notFound } from 'next/navigation';
 import StaffManagement from '../../../ui/staff-management';
 type Branch={id:string;code:string;name:string;address?:string|null;isActive:boolean;_count?:{users:number;staffAssignments:number;clients:number;credits:number}};
-type Staff={id:string;email:string;firstName:string;lastName:string;role:string;status:string;branchId?:string|null;branchAssignments?:{branch:{id:string;name:string}}[]};
+type Staff={id:string;email:string;firstName:string;lastName:string;role:string;status:string;branchId?:string|null;branch?:{id:string;code:string;name:string}|null;branchAssignments?:{branch:{id:string;name:string}}[]};
 const base=()=>process.env.API_INTERNAL_URL||process.env.NEXT_PUBLIC_API_URL||'http://localhost:4000';
 export default async function AgencyDetail({params}:{params:Promise<{id:string}>}) {
  const {id}=await params;const token=(await cookies()).get('mf360_session')?.value;if(!token)redirect('/');
