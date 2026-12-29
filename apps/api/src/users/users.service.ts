@@ -1,5 +1,4 @@
 import { ConflictException, Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
-import { UserRole } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -9,7 +8,7 @@ import { UpdateUserDto } from './dto/update-user.dto';
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
   async create(tenantId: string, dto: CreateUserDto): Promise<any> {
-    if (dto.role === UserRole.SUPER_ADMIN) throw new BadRequestException('Le rôle SUPER_ADMIN est réservé à l’administration de la plateforme');
+    if (dto.role === 'SUPER_ADMIN') throw new BadRequestException('Le rôle SUPER_ADMIN est réservé à l’administration de la plateforme');
     if (dto.branchId) {
       const branch = await this.prisma.branch.findFirst({ where: { id: dto.branchId, tenantId, isActive: true }, select: { id: true } });
       if (!branch) throw new BadRequestException('Agence invalide ou inactive pour cette institution');
@@ -48,13 +47,13 @@ export class UsersService {
       const branch = await this.prisma.branch.findFirst({ where: { id: dto.branchId, tenantId, isActive: true }, select: { id: true } });
       if (!branch) throw new BadRequestException('Agence invalide ou inactive pour cette institution');
     }
-    if (target.role === UserRole.ADMIN && dto.status === 'DISABLED') {
-      const activeAdmins = await this.prisma.user.count({ where: { tenantId, role: UserRole.ADMIN, status: 'ACTIVE' } });
+    if (target.role === 'ADMIN' && dto.status === 'DISABLED') {
+      const activeAdmins = await this.prisma.user.count({ where: { tenantId, role: 'ADMIN', status: 'ACTIVE' } });
       if (activeAdmins <= 1) throw new BadRequestException('Impossible de désactiver le dernier administrateur actif');
     }
     return this.prisma.user.update({
       where: { id },
-      data: { ...(dto.role !== undefined ? { role: dto.role } : {}), ...(dto.status !== undefined ? { status: dto.status } : {}), ...(dto.branchId !== undefined ? { branchId: dto.branchId } : {}) },
+      data: { ...(dto.role !== undefined ? { role: dto.role as any } : {}), ...(dto.status !== undefined ? { status: dto.status as any } : {}), ...(dto.branchId !== undefined ? { branchId: dto.branchId } : {}) },
       select: { id: true, tenantId: true, branchId: true, email: true, firstName: true, lastName: true, role: true, status: true, createdAt: true },
     });
   }
