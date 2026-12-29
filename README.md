@@ -14,7 +14,7 @@ MicroFin360 est un SaaS multi-institutions destiné aux institutions de microfin
 - Documents : stockage objet S3-compatible
 - Traçabilité : audit et Transactional Outbox
 
-Voir [Architecture et feuille de route](docs/architecture.md).
+Voir [Architecture et feuille de route](docs/architecture.md). Le frontend de développement se lance avec `pnpm dev:web` ; configurer `API_INTERNAL_URL` pour relier le serveur Next.js à l'API.
 
 ## Principes non négociables
 1. Isolation stricte des données par institution, imposée côté serveur.
