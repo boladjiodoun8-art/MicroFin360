@@ -25,8 +25,8 @@ export class FieldWorkService {
     if (user.role === 'CREDIT_AGENT') where.agentId = user.sub;
     else if (!['ADMIN', 'DIRECTOR'].includes(user.role)) where.branchId = { in: this.branchIds(user) };
     const [collections, pendingRemittances] = await Promise.all([
-      this.prisma.fieldCollection.findMany({ where, include: { credit: { include: { client: true } }, agent: { select: { id: true, firstName: true, lastName: true } }, branch: true }, orderBy: { collectedAt: 'desc' } }),
-      this.prisma.fieldRemittance.findMany({ where: { tenantId: user.tenantId, status: { in: ['SUBMITTED', 'DISPUTED'] }, ...(user.role === 'CREDIT_AGENT' ? { agentId: user.sub } : (!['ADMIN', 'DIRECTOR'].includes(user.role) ? { branchId: { in: this.branchIds(user) } } : {}) ) }, include: { agent: { select: { firstName: true, lastName: true } }, branch: true, collections: { include: { credit: { include: { client: true } } } } }, orderBy: { submittedAt: 'desc' } }),
+      this.prisma.fieldCollection.findMany({ where, include: { credit: { include: { client: true } }, agent: { select: { id: true, firstName: true, lastName: true } }, branch: true, corrections: { include: { correctedBy: { select: { firstName: true, lastName: true } } }, orderBy: { createdAt: 'desc' } } }, orderBy: { collectedAt: 'desc' } }),
+      this.prisma.fieldRemittance.findMany({ where: { tenantId: user.tenantId, status: { in: ['SUBMITTED', 'DISPUTED'] }, ...(user.role === 'CREDIT_AGENT' ? { agentId: user.sub } : (!['ADMIN', 'DIRECTOR'].includes(user.role) ? { branchId: { in: this.branchIds(user) } } : {}) ) }, include: { agent: { select: { firstName: true, lastName: true } }, branch: true, collections: { include: { credit: { include: { client: true } }, corrections: { include: { correctedBy: { select: { firstName: true, lastName: true } } }, orderBy: { createdAt: 'desc' } } } } }, orderBy: { submittedAt: 'desc' } }),
     ]);
     const total = collections.reduce((sum, item) => sum.plus(item.amount), new Prisma.Decimal(0));
     return { success: true, data: { collections, pendingRemittances, totalCollected: total.toString(), collectionCount: collections.length } };
