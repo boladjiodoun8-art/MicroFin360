@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'MicroFin360 — Gestion de microfinance',
-  description: 'La gestion complète de votre microfinance, au même endroit.',
+  title: 'MicroFin360 — Plateforme de gestion de microfinance',
+  description: 'MicroFin360 : pilotez votre institution, vos clients et vos crédits depuis un espace unique.',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
