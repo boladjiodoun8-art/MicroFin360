@@ -1,0 +1,94 @@
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { randomUUID } from 'crypto';
+import { PrismaService } from '../prisma/prisma.service';
+import { AuthenticatedUser } from '../auth/auth.types';
+import { CreateCreditDto } from './dto/create-credit.dto';
+
+const MANAGERS = ['ADMIN', 'DIRECTOR'];
+const ACTIVE_STATUSES = ['DRAFT', 'REQUESTED', 'UNDER_ANALYSIS', 'APPROVED', 'DISBURSED', 'ACTIVE', 'OVERDUE'];
+
+@Injectable()
+export class CreditsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private branchScope(user: AuthenticatedUser): Record<string, unknown> {
+    if (MANAGERS.includes(user.role)) return {};
+    if (!user.branchId) return { branchId: '__NO_BRANCH__' };
+    return { branchId: user.branchId };
+  }
+
+  async create(user: AuthenticatedUser, dto: CreateCreditDto): Promise<any> {
+    const tenantId = user.tenantId;
+    const branchId = MANAGERS.includes(user.role) ? (dto.branchId ?? null) : user.branchId;
+    if (!MANAGERS.includes(user.role) && !branchId) throw new ForbiddenException('Aucune agence n’est associée à votre compte.');
+    const [client, product, branch] = await Promise.all([
+      this.prisma.client.findFirst({ where: { id: dto.clientId, tenantId, status: 'ACTIVE', ...this.branchScope(user) }, select: { id: true, branchId: true } }),
+      this.prisma.creditProduct.findFirst({ where: { id: dto.creditProductId, tenantId, isActive: true } }),
+      branchId ? this.prisma.branch.findFirst({ where: { id: branchId, tenantId, isActive: true }, select: { id: true } }) : Promise.resolve(null),
+    ]);
+    if (!client) throw new NotFoundException('Client actif introuvable dans votre périmètre.');
+    if (!product) throw new NotFoundException('Produit de crédit actif introuvable.');
+    if (branchId && !branch) throw new NotFoundException('Agence introuvable dans cette institution.');
+    if (dto.principalAmount < Number(product.minAmount) || dto.principalAmount > Number(product.maxAmount)) {
+      throw new BadRequestException('Le montant demandé ne respecte pas les limites du produit de crédit.');
+    }
+    const creditNumber = `CR-${randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase()}`;
+    const credit = await this.prisma.credit.create({ data: {
+      tenantId, branchId: branchId ?? client.branchId, clientId: client.id, creditProductId: product.id,
+      creditNumber, principalAmount: dto.principalAmount, interestAmount: 0, feesAmount: 0,
+      totalDue: dto.principalAmount, outstandingBalance: dto.principalAmount,
+    }, include: { client: true, creditProduct: true, branch: true } });
+    return { success: true, data: credit };
+  }
+
+  async list(user: AuthenticatedUser, page = 1, limit = 20, status?: string): Promise<any> {
+    const safePage = Math.max(1, page);
+    const safeLimit = Math.min(100, Math.max(1, limit));
+    const where = { tenantId: user.tenantId, ...this.branchScope(user), ...(status ? { status: status as any } : {}) };
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.credit.findMany({ where, include: { client: true, creditProduct: true, branch: true }, orderBy: { createdAt: 'desc' }, skip: (safePage - 1) * safeLimit, take: safeLimit }),
+      this.prisma.credit.count({ where }),
+    ]);
+    return { success: true, data, meta: { page: safePage, limit: safeLimit, total, pages: Math.ceil(total / safeLimit) } };
+  }
+
+  async getOne(user: AuthenticatedUser, id: string): Promise<any> {
+    const credit = await this.prisma.credit.findFirst({ where: { id, tenantId: user.tenantId, ...this.branchScope(user) },
+      include: { client: true, creditProduct: true, branch: true, installments: { orderBy: { sequence: 'asc' } }, payments: { orderBy: { receivedAt: 'desc' } } } });
+    if (!credit) throw new NotFoundException('Dossier de crédit introuvable.');
+    return { success: true, data: credit };
+  }
+
+  async transition(user: AuthenticatedUser, id: string, action: 'submit' | 'analyze' | 'approve' | 'refuse' | 'cancel', reason?: string): Promise<any> {
+    const current = await this.prisma.credit.findFirst({ where: { id, tenantId: user.tenantId, ...this.branchScope(user) } });
+    if (!current) throw new NotFoundException('Dossier de crédit introuvable.');
+    let next: any;
+    let auditAction: any = 'UPDATE';
+    if (action === 'submit') {
+      if (current.status !== 'DRAFT') throw new ConflictException('Seul un dossier brouillon peut être soumis.');
+      next = { status: 'REQUESTED', requestedAt: new Date() };
+    } else if (action === 'analyze') {
+      if (!['REQUESTED', 'UNDER_ANALYSIS'].includes(current.status)) throw new ConflictException('Ce dossier ne peut pas être mis en analyse.');
+      if (user.role !== 'CREDIT_AGENT' && !MANAGERS.includes(user.role)) throw new ForbiddenException('Droit de mise en analyse insuffisant.');
+      next = { status: 'UNDER_ANALYSIS' };
+    } else if (action === 'approve' || action === 'refuse') {
+      if (current.status !== 'UNDER_ANALYSIS') throw new ConflictException('Le dossier doit être en analyse avant décision.');
+      if (!MANAGERS.includes(user.role)) throw new ForbiddenException('Seul un responsable autorisé peut décider sur ce dossier.');
+      if (current.createdById === user.sub) throw new ForbiddenException('Séparation des tâches : le créateur ne peut pas approuver son propre dossier.');
+      next = action === 'approve' ? { status: 'APPROVED', approvedAt: new Date() } : { status: 'REFUSED' };
+      auditAction = action === 'approve' ? 'APPROVE' : 'REFUSE';
+    } else {
+      if (!['DRAFT', 'REQUESTED', 'UNDER_ANALYSIS', 'APPROVED'].includes(current.status)) throw new ConflictException('Ce dossier ne peut plus être annulé.');
+      if (!MANAGERS.includes(user.role)) throw new ForbiddenException('Seul un responsable peut annuler ce dossier.');
+      if (!reason?.trim()) throw new BadRequestException('Un motif est obligatoire pour annuler un dossier.');
+      next = { status: 'CANCELLED' };
+      auditAction = 'CANCEL';
+    }
+    const updated = await this.prisma.$transaction(async tx => {
+      const result = await tx.credit.update({ where: { id }, data: next });
+      await tx.auditLog.create({ data: { tenantId: user.tenantId, userId: user.sub, action: auditAction, entityType: 'Credit', entityId: id, metadata: { from: current.status, to: next.status, reason: reason?.trim() ?? null } } });
+      return result;
+    });
+    return { success: true, data: updated };
+  }
+}
