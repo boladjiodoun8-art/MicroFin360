@@ -9,6 +9,7 @@ import { CreditsModule } from './credits/credits.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { PlatformModule } from './platform/platform.module';
 import { PaymentsModule } from './payments/payments.module';
+import { FieldWorkModule } from './field-work/field-work.module';
 import { PrismaService } from './prisma/prisma.service';
 
 @Controller('health')
@@ -42,7 +43,7 @@ class HealthController {
 }
 
 @Module({
-  imports: [PrismaModule, AuthModule, ClientsModule, BranchesModule, UsersModule, CreditProductsModule, CreditsModule, DashboardModule, PlatformModule, PaymentsModule],
+  imports: [PrismaModule, AuthModule, ClientsModule, BranchesModule, UsersModule, CreditProductsModule, CreditsModule, DashboardModule, PlatformModule, PaymentsModule, FieldWorkModule],
   controllers: [HealthController],
 })
 export class AppModule {}
