@@ -3,7 +3,8 @@ import { FormEvent, useEffect, useMemo, useState } from 'react';
 
 type Credit={id:string;creditNumber:string;status:string;outstandingBalance:string|number;client?:{firstName:string;lastName:string};branchId?:string};
 type Branch={id:string;name:string;code:string};
-type Correction={id:string;previousAmount:string|number;correctedAmount:string|number;reason:string;createdAt:string;correctedBy?:{firstName:string;lastName:string}};\ntype Collection={id:string;receiptNumber:string;amount:string|number;collectedAt:string;status:string;credit?:{creditNumber:string;client?:{firstName:string;lastName:string}};branch?:Branch;corrections?:Correction[]};
+type Correction={id:string;previousAmount:string|number;correctedAmount:string|number;reason:string;createdAt:string;correctedBy?:{firstName:string;lastName:string}};
+type Collection={id:string;receiptNumber:string;amount:string|number;collectedAt:string;status:string;credit?:{creditNumber:string;client?:{firstName:string;lastName:string}};branch?:Branch;corrections?:Correction[]};
 type Remittance={id:string;expectedAmount:string|number;status:string;agent?:{firstName:string;lastName:string};branch?:Branch;submittedAt:string;collections?:Collection[]};
 type Data={collections:Collection[];pendingRemittances:Remittance[];totalCollected:string;collectionCount:number};
 
