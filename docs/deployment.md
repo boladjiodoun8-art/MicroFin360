@@ -3,7 +3,7 @@
 ## Architecture de production
 
 - **Web** : Next.js sur Vercel. Configurer le répertoire racine du projet Vercel sur `apps/web` et utiliser le gestionnaire pnpm du monorepo.
-- **API** : NestJS sur un service Node/Docker persistant (par exemple Render ou Railway). L'API ne doit pas être déployée comme une fonction frontend Vercel.
+- **API** : NestJS dans un conteneur Docker sur un service Node persistant. Le Dockerfile est `apps/api/Dockerfile` et doit être construit depuis la racine du dépôt : `docker build -f apps/api/Dockerfile -t microfin360-api .`. Le conteneur écoute sur le port fourni par `PORT`, s'exécute avec l'utilisateur non privilégié `node` et expose un contrôle de vie sur `/api/v1/health`. L'API ne doit pas être déployée comme une fonction frontend Vercel.
 - **Base** : PostgreSQL managé, sauvegardes automatiques et accès réseau restreint.
 - **Redis / worker** : Redis managé et worker séparé lorsque les files BullMQ seront implémentées.
 - **Fichiers** : stockage objet S3 compatible lorsque le module documents sera prêt.
@@ -38,10 +38,10 @@ Ne jamais copier les valeurs de développement dans la production ni committer l
 ## Déploiement progressif
 
 1. Déployer la base PostgreSQL et appliquer les migrations validées.
-2. Déployer l'API et vérifier `/api/v1/health` et `/api/v1/health/ready`.
+2. Construire et déployer l'image API avec le Dockerfile fourni ; vérifier `/api/v1/health` (liveness) et `/api/v1/health/ready` (connexion réelle à PostgreSQL, HTTP 503 si la base est indisponible).
 3. Configurer `API_INTERNAL_URL` dans Vercel puis déployer le frontend.
 4. Tester inscription, connexion, création d'agence, clients et dossiers avec des comptes de test.
 5. Déployer Redis et le worker quand les traitements asynchrones seront livrés.
 6. Basculer en production seulement après validation des conditions bloquantes ci-dessus.
 
-**État actuel :** la fondation API et le premier portail web compilent en CI. Les opérations financières complètes, les migrations de production et le worker ne sont pas encore livrés. Ce dépôt n'est pas encore prêt pour un déploiement financier réel.
+**État actuel :** la fondation API et le premier portail web compilent en CI. Un Dockerfile API et une vérification CI de l'image sont ajoutés. Les opérations financières complètes, les migrations de production et le worker ne sont pas encore livrés. Le projet ne doit pas encore recevoir de données financières réelles.
