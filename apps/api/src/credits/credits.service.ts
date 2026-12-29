@@ -85,6 +85,7 @@ export class CreditsService {
       next = { status: 'UNDER_ANALYSIS' };
     } else if (action === 'approve' || action === 'refuse') {
       if (current.status !== 'UNDER_ANALYSIS') throw new ConflictException('Le dossier doit être en analyse avant décision.');
+      if (action === 'refuse' && !reason?.trim()) throw new BadRequestException('Un motif est obligatoire pour refuser un dossier.');
       if (!MANAGERS.includes(user.role)) throw new ForbiddenException('Seul un responsable autorisé peut décider sur ce dossier.');
       if (current.createdById && current.createdById === user.sub) throw new ForbiddenException('Séparation des tâches : le créateur ne peut pas approuver son propre dossier.');
       next = action === 'approve' ? { status: 'APPROVED', approvedAt: new Date() } : { status: 'REFUSED' };
