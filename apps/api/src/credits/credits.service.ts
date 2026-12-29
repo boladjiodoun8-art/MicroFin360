@@ -13,13 +13,21 @@ export class CreditsService {
 
   private branchScope(user: AuthenticatedUser): Record<string, unknown> {
     if (MANAGERS.includes(user.role)) return {};
-    return { branchId: user.branchId ?? '__NO_BRANCH__' };
+    const allowed = [...new Set([...(user.branchIds ?? []), ...(user.branchId ? [user.branchId] : [])])];
+    return { branchId: { in: allowed.length ? allowed : ['__NO_BRANCH__'] } };
   }
 
   async create(user: AuthenticatedUser, dto: CreateCreditDto): Promise<any> {
     const tenantId = user.tenantId;
-    const branchId = MANAGERS.includes(user.role) ? (dto.branchId ?? null) : user.branchId;
-    if (!MANAGERS.includes(user.role) && !branchId) throw new ForbiddenException('Aucune agence n’est associée à votre compte.');
+    const allowedBranchIds = [...new Set([...(user.branchIds ?? []), ...(user.branchId ? [user.branchId] : [])])];
+    const requestedBranchId = dto.branchId ?? null;
+    if (!MANAGERS.includes(user.role) && requestedBranchId && !allowedBranchIds.includes(requestedBranchId)) {
+      throw new ForbiddenException('Vous ne pouvez pas créer un crédit dans une agence qui ne vous est pas affectée.');
+    }
+    if (!MANAGERS.includes(user.role) && !allowedBranchIds.length) {
+      throw new ForbiddenException('Aucune agence n’est associée à votre compte.');
+    }
+    const branchId = MANAGERS.includes(user.role) ? requestedBranchId : (requestedBranchId ?? user.branchId ?? allowedBranchIds[0]);
     const [client, product, branch] = await Promise.all([
       this.prisma.client.findFirst({ where: { id: dto.clientId, tenantId, status: 'ACTIVE', ...this.branchScope(user) }, select: { id: true, branchId: true } }),
       this.prisma.creditProduct.findFirst({ where: { id: dto.creditProductId, tenantId, isActive: true } }),
@@ -28,6 +36,9 @@ export class CreditsService {
     if (!client) throw new NotFoundException('Client actif introuvable dans votre périmètre.');
     if (!product) throw new NotFoundException('Produit de crédit actif introuvable.');
     if (branchId && !branch) throw new NotFoundException('Agence introuvable dans cette institution.');
+    if (!MANAGERS.includes(user.role) && client.branchId && client.branchId !== branchId) {
+      throw new ForbiddenException('Le crédit doit être rattaché à la même agence que le client.');
+    }
     if (dto.principalAmount < Number(product.minAmount) || dto.principalAmount > Number(product.maxAmount)) {
       throw new BadRequestException('Le montant demandé ne respecte pas les limites du produit de crédit.');
     }
