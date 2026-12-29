@@ -158,8 +158,6 @@ model User {
   createdCredits Credit[] @relation("CreditCreator")
   cashSessions CashSession[]
   fieldCollections FieldCollection[]
-  fieldRemittances FieldRemittance[]
-  fieldCollections FieldCollection[]
   submittedRemittances FieldRemittance[] @relation("RemittanceAgent")
   receivedRemittances FieldRemittance[] @relation("RemittanceCashier")
 
@@ -184,6 +182,8 @@ model Branch {
   clients Client[]
   credits Credit[]
   cashSessions CashSession[]
+  fieldCollections FieldCollection[]
+  fieldRemittances FieldRemittance[]
 
   @@unique([tenantId, code])
   @@index([tenantId, isActive])
@@ -293,6 +293,7 @@ model Credit {
   createdBy User? @relation("CreditCreator", fields: [tenantId, createdById], references: [tenantId, id], onDelete: Restrict)
   installments Installment[]
   payments     Payment[]
+  fieldCollections FieldCollection[]
   fieldCollections FieldCollection[]
 
   @@unique([tenantId, creditNumber])
