@@ -158,6 +158,7 @@ model User {
   createdCredits Credit[] @relation("CreditCreator")
   cashSessions CashSession[]
   fieldCollections FieldCollection[]
+  fieldCollectionCorrections FieldCollectionCorrection[]
   submittedRemittances FieldRemittance[] @relation("RemittanceAgent")
   receivedRemittances FieldRemittance[] @relation("RemittanceCashier")
 
@@ -477,6 +478,7 @@ model FieldCollection {
   agent      User @relation(fields: [tenantId, agentId], references: [tenantId, id], onDelete: Restrict)
   credit     Credit @relation(fields: [tenantId, creditId], references: [tenantId, id], onDelete: Restrict)
   remittance FieldRemittance? @relation(fields: [tenantId, remittanceId], references: [tenantId, id], onDelete: Restrict)
+  corrections FieldCollectionCorrection[]
 
   @@unique([tenantId, id])
   @@index([tenantId, agentId, collectedAt])
@@ -507,6 +509,26 @@ model FieldRemittance {
   @@unique([tenantId, id])
   @@index([tenantId, branchId, status, submittedAt])
   @@index([tenantId, agentId, submittedAt])
+}
+
+
+/// Correction immuable d'un montant de collecte : conserve les valeurs avant/après et le motif.
+model FieldCollectionCorrection {
+  id             String @id @default(uuid()) @db.Uuid
+  tenantId       String @db.Uuid
+  collectionId   String @db.Uuid
+  correctedById  String @db.Uuid
+  previousAmount Decimal @db.Decimal(18, 2)
+  correctedAmount Decimal @db.Decimal(18, 2)
+  reason         String
+  createdAt      DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  collection FieldCollection @relation(fields: [tenantId, collectionId], references: [tenantId, id], onDelete: Restrict)
+  correctedBy User @relation(fields: [tenantId, correctedById], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, collectionId, createdAt])
 }
 
 /// Invitation à usage unique pour activer un compte collaborateur.
