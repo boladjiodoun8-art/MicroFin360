@@ -2,6 +2,8 @@ import { Controller, Get, Module } from '@nestjs/common';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { ClientsModule } from './clients/clients.module';
+import { BranchesModule } from './branches/branches.module';
+import { UsersModule } from './users/users.module';
 import { PrismaService } from './prisma/prisma.service';
 
 @Controller('health')
@@ -35,7 +37,7 @@ class HealthController {
 }
 
 @Module({
-  imports: [PrismaModule, AuthModule, ClientsModule],
+  imports: [PrismaModule, AuthModule, ClientsModule, BranchesModule, UsersModule],
   controllers: [HealthController],
 })
 export class AppModule {}
