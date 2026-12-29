@@ -99,3 +99,5 @@ tbody tr:hover{background:#f8fbfd}
   th,td{padding:12px 13px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+.institutionstatus{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.institutionstatus small{flex-basis:100%;color:var(--muted);font-size:10px}.institutionstatus .actionbtn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 10px;color:var(--ink);font-size:10px;font-weight:700;cursor:pointer}.institutionstatus .actionbtn:disabled{opacity:.55;cursor:wait}
