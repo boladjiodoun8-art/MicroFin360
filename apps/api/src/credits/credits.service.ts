@@ -5,7 +5,6 @@ import { AuthenticatedUser } from '../auth/auth.types';
 import { CreateCreditDto } from './dto/create-credit.dto';
 
 const MANAGERS = ['ADMIN', 'DIRECTOR'];
-const ACTIVE_STATUSES = ['DRAFT', 'REQUESTED', 'UNDER_ANALYSIS', 'APPROVED', 'DISBURSED', 'ACTIVE', 'OVERDUE'];
 
 @Injectable()
 export class CreditsService {
@@ -43,11 +42,18 @@ export class CreditsService {
       throw new BadRequestException('Le montant demandé ne respecte pas les limites du produit de crédit.');
     }
     const creditNumber = `CR-${randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase()}`;
-    const credit = await this.prisma.credit.create({ data: {
-      tenantId, branchId: branchId ?? client.branchId, clientId: client.id, creditProductId: product.id, createdById: user.sub,
-      creditNumber, principalAmount: dto.principalAmount, interestAmount: 0, feesAmount: 0,
-      totalDue: dto.principalAmount, outstandingBalance: dto.principalAmount,
-    }, include: { client: true, creditProduct: true, branch: true } });
+    const credit = await this.prisma.$transaction(async tx => {
+      const created = await tx.credit.create({ data: {
+        tenantId, branchId: branchId ?? client.branchId, clientId: client.id, creditProductId: product.id, createdById: user.sub,
+        creditNumber, principalAmount: dto.principalAmount, interestAmount: 0, feesAmount: 0,
+        totalDue: dto.principalAmount, outstandingBalance: dto.principalAmount,
+      }, include: { client: true, creditProduct: true, branch: true } });
+      await tx.auditLog.create({ data: {
+        tenantId, userId: user.sub, action: 'CREATE', entityType: 'Credit', entityId: created.id,
+        metadata: { creditNumber, branchId: created.branchId, principalAmount: String(created.principalAmount), status: created.status },
+      } });
+      return created;
+    });
     return { success: true, data: credit };
   }
 
@@ -98,7 +104,15 @@ export class CreditsService {
       auditAction = 'CANCEL';
     }
     const updated = await this.prisma.$transaction(async tx => {
-      const result = await tx.credit.update({ where: { id }, data: next });
+      // Compare-and-set : une seule transition peut quitter le statut lu ci-dessus.
+      const claimed = await tx.credit.updateMany({
+        where: { id, tenantId: user.tenantId, status: current.status },
+        data: next,
+      });
+      if (claimed.count !== 1) {
+        throw new ConflictException('Ce dossier vient d’être modifié. Actualisez-le avant de réessayer.');
+      }
+      const result = await tx.credit.findFirstOrThrow({ where: { id, tenantId: user.tenantId } });
       await tx.auditLog.create({ data: { tenantId: user.tenantId, userId: user.sub, action: auditAction, entityType: 'Credit', entityId: id, metadata: { from: current.status, to: next.status, reason: reason?.trim() ?? null } } });
       return result;
     });
