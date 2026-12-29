@@ -294,7 +294,6 @@ model Credit {
   installments Installment[]
   payments     Payment[]
   fieldCollections FieldCollection[]
-  fieldCollections FieldCollection[]
 
   @@unique([tenantId, creditNumber])
   @@index([tenantId, status, createdAt])
