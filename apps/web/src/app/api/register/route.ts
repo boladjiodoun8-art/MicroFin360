@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 export async function POST(request: NextRequest) {
   const base = process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL;
-  if (!base) return NextResponse.json({ message: 'API non configurée.' }, { status: 503 });
+  if (!base) return NextResponse.json({ code: 'PLATFORM_NOT_CONFIGURED', message: 'L’espace MicroFin360 n’est pas encore activé. La configuration du service de connexion est en cours.' }, { status: 503 });
   const body = await request.json().catch(() => null);
   if (!body || typeof body.email !== 'string' || typeof body.password !== 'string') {
     return NextResponse.json({ message: 'Informations d’inscription invalides.' }, { status: 400 });
