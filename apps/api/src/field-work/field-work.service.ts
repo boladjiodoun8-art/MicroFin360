@@ -24,12 +24,13 @@ export class FieldWorkService {
     const where: any = { tenantId: user.tenantId, collectedAt: { gte: start, lt: end } };
     if (user.role === 'CREDIT_AGENT') where.agentId = user.sub;
     else if (!['ADMIN', 'DIRECTOR'].includes(user.role)) where.branchId = { in: this.branchIds(user) };
-    const [collections, pendingRemittances] = await Promise.all([
+    const [collections, pendingRemittances, visits] = await Promise.all([
       this.prisma.fieldCollection.findMany({ where, include: { credit: { include: { client: true } }, agent: { select: { id: true, firstName: true, lastName: true } }, branch: true, corrections: { include: { correctedBy: { select: { firstName: true, lastName: true } } }, orderBy: { createdAt: 'desc' } } }, orderBy: { collectedAt: 'desc' } }),
       this.prisma.fieldRemittance.findMany({ where: { tenantId: user.tenantId, status: { in: ['SUBMITTED', 'DISPUTED'] }, ...(user.role === 'CREDIT_AGENT' ? { agentId: user.sub } : (!['ADMIN', 'DIRECTOR'].includes(user.role) ? { branchId: { in: this.branchIds(user) } } : {}) ) }, include: { agent: { select: { firstName: true, lastName: true } }, branch: true, collections: { include: { credit: { include: { client: true } }, corrections: { include: { correctedBy: { select: { firstName: true, lastName: true } } }, orderBy: { createdAt: 'desc' } } } } }, orderBy: { submittedAt: 'desc' } }),
+      this.prisma.installment.findMany({ where: { tenantId: user.tenantId, status: { in: ['PENDING', 'PARTIALLY_PAID', 'OVERDUE'] }, dueDate: { lte: end }, credit: { is: { tenantId: user.tenantId, status: { in: ['DISBURSED', 'ACTIVE', 'OVERDUE'] }, ...(user.role === 'CREDIT_AGENT' ? { createdById: user.sub } : (!['ADMIN', 'DIRECTOR'].includes(user.role) ? { branchId: { in: this.branchIds(user) } } : {})) } } }, include: { credit: { include: { client: true, branch: true } } }, orderBy: { dueDate: 'asc' }, take: 100 }),
     ]);
     const total = collections.reduce((sum, item) => sum.plus(item.amount), new Prisma.Decimal(0));
-    return { success: true, data: { collections, pendingRemittances, totalCollected: total.toString(), collectionCount: collections.length } };
+    return { success: true, data: { collections, pendingRemittances, visits, totalCollected: total.toString(), collectionCount: collections.length } };
   }
 
   async collect(user: AuthenticatedUser, dto: { creditId: string; amount: string }): Promise<any> {
