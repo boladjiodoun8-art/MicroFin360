@@ -17,6 +17,6 @@ export class FieldWorkController {
   collect(@CurrentUser() user: AuthenticatedUser, @Body() body: CreateFieldCollectionDto): Promise<any> { return this.fieldWork.collect(user, body); }
   @Post('remittances') @Roles('BRANCH_MANAGER', 'CREDIT_AGENT')
   submit(@CurrentUser() user: AuthenticatedUser, @Body() body: SubmitFieldRemittanceDto): Promise<any> { return this.fieldWork.submitRemittance(user, body.branchId); }
-  @Post('remittances/:id/receive') @Roles('ADMIN', 'DIRECTOR', 'BRANCH_MANAGER', 'CASHIER')
+  @Post('remittances/:id/receive') @Roles('ADMIN', 'DIRECTOR', 'CASHIER')
   receive(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string, @Body() body: ReceiveFieldRemittanceDto): Promise<any> { return this.fieldWork.receiveRemittance(user, id, body.receivedAmount); }
 }
