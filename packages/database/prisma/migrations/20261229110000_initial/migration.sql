@@ -73,6 +73,19 @@ CREATE TABLE "Branch" (
 );
 
 -- CreateTable
+CREATE TABLE "UserBranchAssignment" (
+    "id" UUID NOT NULL,
+    "tenantId" UUID NOT NULL,
+    "userId" UUID NOT NULL,
+    "branchId" UUID NOT NULL,
+    "isPrimary" BOOLEAN NOT NULL DEFAULT false,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "UserBranchAssignment_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
 CREATE TABLE "Client" (
     "id" UUID NOT NULL,
     "tenantId" UUID NOT NULL,
@@ -247,6 +260,15 @@ CREATE UNIQUE INDEX "Branch_tenantId_code_key" ON "Branch"("tenantId", "code");
 CREATE UNIQUE INDEX "Branch_tenantId_id_key" ON "Branch"("tenantId", "id");
 
 -- CreateIndex
+CREATE INDEX "UserBranchAssignment_tenantId_branchId_idx" ON "UserBranchAssignment"("tenantId", "branchId");
+
+-- CreateIndex
+CREATE INDEX "UserBranchAssignment_tenantId_userId_isPrimary_idx" ON "UserBranchAssignment"("tenantId", "userId", "isPrimary");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "UserBranchAssignment_tenantId_userId_branchId_key" ON "UserBranchAssignment"("tenantId", "userId", "branchId");
+
+-- CreateIndex
 CREATE INDEX "Client_tenantId_lastName_firstName_idx" ON "Client"("tenantId", "lastName", "firstName");
 
 -- CreateIndex
@@ -320,6 +342,12 @@ ALTER TABLE "User" ADD CONSTRAINT "User_tenantId_branchId_fkey" FOREIGN KEY ("te
 
 -- AddForeignKey
 ALTER TABLE "Branch" ADD CONSTRAINT "Branch_tenantId_fkey" FOREIGN KEY ("tenantId") REFERENCES "Tenant"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "UserBranchAssignment" ADD CONSTRAINT "UserBranchAssignment_tenantId_userId_fkey" FOREIGN KEY ("tenantId", "userId") REFERENCES "User"("tenantId", "id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "UserBranchAssignment" ADD CONSTRAINT "UserBranchAssignment_tenantId_branchId_fkey" FOREIGN KEY ("tenantId", "branchId") REFERENCES "Branch"("tenantId", "id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Client" ADD CONSTRAINT "Client_tenantId_fkey" FOREIGN KEY ("tenantId") REFERENCES "Tenant"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
