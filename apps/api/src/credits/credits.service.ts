@@ -52,7 +52,7 @@ export class CreditsService {
   }
 
   async list(user: AuthenticatedUser, page = 1, limit = 20, status?: string): Promise<any> {
-    if (!MANAGERS.includes(user.role) && !user.branchId) return { success: true, data: [], meta: { page: Math.max(1, page), limit: Math.min(100, Math.max(1, limit)), total: 0, pages: 0 } };
+    if (!MANAGERS.includes(user.role) && !(user.branchIds?.length || user.branchId)) return { success: true, data: [], meta: { page: Math.max(1, page), limit: Math.min(100, Math.max(1, limit)), total: 0, pages: 0 } };
     const safePage = Math.max(1, page);
     const safeLimit = Math.min(100, Math.max(1, limit));
     const where = { tenantId: user.tenantId, ...this.branchScope(user), ...(status ? { status: status as any } : {}) };
@@ -64,7 +64,7 @@ export class CreditsService {
   }
 
   async getOne(user: AuthenticatedUser, id: string): Promise<any> {
-    if (!MANAGERS.includes(user.role) && !user.branchId) throw new NotFoundException('Dossier de crédit introuvable.');
+    if (!MANAGERS.includes(user.role) && !(user.branchIds?.length || user.branchId)) throw new NotFoundException('Dossier de crédit introuvable.');
     const credit = await this.prisma.credit.findFirst({ where: { id, tenantId: user.tenantId, ...this.branchScope(user) },
       include: { client: true, creditProduct: true, branch: true, installments: { orderBy: { sequence: 'asc' } }, payments: { orderBy: { receivedAt: 'desc' } } } });
     if (!credit) throw new NotFoundException('Dossier de crédit introuvable.');
