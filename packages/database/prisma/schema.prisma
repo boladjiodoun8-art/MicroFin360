@@ -225,7 +225,7 @@ model Credit {
   branch       Branch?      @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
   client       Client       @relation(fields: [tenantId, clientId], references: [tenantId, id], onDelete: Restrict)
   creditProduct CreditProduct @relation(fields: [tenantId, creditProductId], references: [tenantId, id], onDelete: Restrict)
-  createdBy User? @relation("CreditCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  createdBy User? @relation("CreditCreator", fields: [tenantId, createdById], references: [tenantId, id], onDelete: Restrict)
   installments Installment[]
   payments     Payment[]
 
