@@ -2,6 +2,10 @@ packages:
   - "apps/*"
   - "packages/*"
 
-# pnpm 11 only runs dependency lifecycle scripts explicitly approved here.
-# Prisma needs its engines/client and NestJS needs its package setup script.
-dangerouslyAllowAllBuilds: true
+# pnpm 11 replaces onlyBuiltDependencies with explicit allowBuilds rules.
+# Only the scripts required by the NestJS and Prisma toolchain are permitted.
+allowBuilds:
+  '@nestjs/core': true
+  '@prisma/client': true
+  '@prisma/engines': true
+  prisma: true
