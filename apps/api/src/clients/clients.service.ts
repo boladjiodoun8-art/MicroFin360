@@ -7,7 +7,7 @@ import { CreateClientDto } from './dto/create-client.dto';
 export class ClientsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(tenantId: string, input: CreateClientDto) {
+  async create(tenantId: string, input: CreateClientDto): Promise<any> {
     if (input.branchId) {
       const branch = await this.prisma.branch.findFirst({ where: { id: input.branchId, tenantId, isActive: true }, select: { id: true } });
       if (!branch) throw new NotFoundException('Agence introuvable dans cette institution.');
@@ -21,7 +21,7 @@ export class ClientsService {
     return { success: true, data: client };
   }
 
-  async list(tenantId: string, page: number, limit: number, search?: string) {
+  async list(tenantId: string, page: number, limit: number, search?: string): Promise<any> {
     const safePage = Math.max(1, page);
     const safeLimit = Math.min(100, Math.max(1, limit));
     const term = search?.trim();
@@ -37,7 +37,7 @@ export class ClientsService {
     return { success: true, data: items, meta: { page: safePage, limit: safeLimit, total, pages: Math.ceil(total / safeLimit) } };
   }
 
-  async getOne(tenantId: string, id: string) {
+  async getOne(tenantId: string, id: string): Promise<any> {
     const client = await this.prisma.client.findFirst({ where: { id, tenantId, status: { not: 'ARCHIVED' } }, include: { branch: true } });
     if (!client) throw new NotFoundException('Client introuvable.');
     return { success: true, data: client };
