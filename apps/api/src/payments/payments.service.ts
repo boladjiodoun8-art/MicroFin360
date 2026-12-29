@@ -77,6 +77,44 @@ export class PaymentsService {
     }, { isolationLevel: 'Serializable' } as any);
     return { success: true, data: closed };
   }
+  async disburse(user: AuthenticatedUser, creditId: string): Promise<any> {
+    if (!MANAGERS.includes(user.role)) throw new ForbiddenException('Seul un responsable autorisé peut effectuer un décaissement.');
+    try {
+      const result = await this.prisma.$transaction(async tx => {
+        const credit = await tx.credit.findFirst({ where: { id: creditId, tenantId: user.tenantId, status: 'APPROVED' } });
+        if (!credit) throw new NotFoundException('Crédit approuvé introuvable ou déjà décaissé.');
+        if (!credit.branchId) throw new ConflictException('Le crédit doit être rattaché à une agence avant son décaissement.');
+        const session = await tx.cashSession.findFirst({ where: { tenantId: user.tenantId, branchId: credit.branchId, cashierId: user.sub, status: 'OPEN' } });
+        if (!session) throw new ConflictException('Ouvrez une caisse dans l’agence du crédit avant le décaissement.');
+        const amount = credit.principalAmount;
+        const current = await this.balance(tx, session.id, user.tenantId);
+        if (current.lessThan(amount)) throw new ConflictException('Solde de caisse insuffisant pour décaisser ce crédit.');
+        const changed = await tx.credit.updateMany({
+          where: { id: credit.id, tenantId: user.tenantId, status: 'APPROVED', disbursedAt: null },
+          data: { status: 'DISBURSED', disbursedAt: new Date(), outstandingBalance: credit.totalDue },
+        });
+        if (changed.count !== 1) throw new ConflictException('Ce crédit vient d’être modifié. Actualisez le dossier.');
+        const movement = await tx.cashMovement.create({ data: {
+          tenantId: user.tenantId, cashSessionId: session.id, direction: 'OUTFLOW',
+          category: 'CREDIT_DISBURSEMENT', amount,
+          description: `Décaissement du crédit ${credit.creditNumber}`,
+          reference: credit.creditNumber, relatedEntityId: credit.id, createdById: user.sub,
+        } });
+        await tx.auditLog.create({ data: {
+          tenantId: user.tenantId, userId: user.sub, action: 'DISBURSE',
+          entityType: 'Credit', entityId: credit.id,
+          metadata: { creditNumber: credit.creditNumber, amount: amount.toString(), cashSessionId: session.id },
+        } });
+        const updated = await tx.credit.findFirstOrThrow({ where: { id: credit.id, tenantId: user.tenantId } });
+        return { credit: updated, movement };
+      }, { isolationLevel: 'Serializable' } as any);
+      return { success: true, data: result };
+    } catch (error: any) {
+      if (error?.code === 'P2034') throw new ConflictException('Opération concurrente détectée. Réessayez.');
+      throw error;
+    }
+  }
+
   async recordPayment(user: AuthenticatedUser, creditId: string, dto: RecordPaymentDto, idempotencyKey: string): Promise<any> {
     if (!CASH_ROLES.includes(user.role)) throw new ForbiddenException('Vous n’êtes pas autorisé à enregistrer un remboursement.');
     if (!idempotencyKey || idempotencyKey.length < 16 || idempotencyKey.length > 120) throw new BadRequestException('Une clé d’idempotence valide est obligatoire.');

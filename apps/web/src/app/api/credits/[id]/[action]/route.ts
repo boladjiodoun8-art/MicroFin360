@@ -2,7 +2,7 @@ import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 
 const base = () => process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL;
-const allowed = ['submit', 'analyze', 'approve', 'refuse', 'cancel'];
+const allowed = ['submit', 'analyze', 'approve', 'refuse', 'cancel', 'disburse'];
 
 export async function POST(
   request: NextRequest,

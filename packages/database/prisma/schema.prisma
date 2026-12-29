@@ -78,6 +78,7 @@ enum CashMovementCategory {
   DEPOSIT
   WITHDRAWAL
   CREDIT_REPAYMENT
+  CREDIT_DISBURSEMENT
 }
 
 enum AuditAction {

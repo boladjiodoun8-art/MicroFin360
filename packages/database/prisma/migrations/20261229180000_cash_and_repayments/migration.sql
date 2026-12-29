@@ -1,6 +1,6 @@
 CREATE TYPE "CashSessionStatus" AS ENUM ('OPEN', 'CLOSED');
 CREATE TYPE "CashMovementDirection" AS ENUM ('INFLOW', 'OUTFLOW');
-CREATE TYPE "CashMovementCategory" AS ENUM ('DEPOSIT', 'WITHDRAWAL', 'CREDIT_REPAYMENT');
+CREATE TYPE "CashMovementCategory" AS ENUM ('DEPOSIT', 'WITHDRAWAL', 'CREDIT_REPAYMENT', 'CREDIT_DISBURSEMENT');
 
 ALTER TABLE "Payment" ADD COLUMN "cashSessionId" UUID;
 CREATE UNIQUE INDEX "Payment_tenantId_id_key" ON "Payment"("tenantId", "id");

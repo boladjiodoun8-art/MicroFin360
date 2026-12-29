@@ -27,6 +27,9 @@ export class PaymentsController {
   @Post('cash/movements') @Roles('ADMIN', 'DIRECTOR', 'CASHIER')
   movement(@CurrentUser() user: AuthenticatedUser, @Body() dto: CashMovementDto): Promise<any> { return this.payments.addMovement(user, dto); }
 
+  @Post('credits/:id/disburse') @Roles('ADMIN', 'DIRECTOR')
+  disburse(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string): Promise<any> { return this.payments.disburse(user, id); }
+
   @Post('credits/:id/payments') @Roles('ADMIN', 'DIRECTOR', 'CASHIER')
   payment(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string, @Headers('idempotency-key') key: string, @Body() dto: RecordPaymentDto): Promise<any> { return this.payments.recordPayment(user, id, dto, key); }
 }
