@@ -31,6 +31,9 @@ export class AuthService implements OnModuleInit {
       if (existing.role !== 'SUPER_ADMIN' || existing.tenantId !== null) {
         throw new Error('The configured platform owner email is already assigned to a tenant account. Resolve this identity conflict before startup.');
       }
+      if (existing.passwordHash !== passwordHash) {
+        await this.prisma.user.update({ where: { id: existing.id }, data: { passwordHash } });
+      }
       return;
     }
 
