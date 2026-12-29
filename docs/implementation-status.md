@@ -12,6 +12,8 @@ Dernière mise à jour : 2026-12-29
 - API clients : création, liste paginée/recherche et consultation individuelle.
 - API agences : création, liste, consultation, modification et désactivation contrôlée ; accès réservé aux ADMIN/DIRECTOR.
 - API utilisateurs : création avec mot de passe haché, liste, consultation, modification du rôle/statut/agence ; accès réservé aux ADMIN.
+- API produits de crédit : création, liste, consultation et modification des paramètres (montants, taux annuel, durées, fréquence et méthode de calcul) ; désactivation contrôlée si des dossiers sont en cours.
+- Validation métier des plages de montants et de durées ; codes produits uniques par institution.
 - Contrôle de rôles centralisé et exclusion du rôle SUPER_ADMIN des créations/modifications faites par une institution.
 - Cloisonnement des clients par agence pour les profils non ADMIN/DIRECTOR ; le tenant et le rôle sont issus du compte vérifié en base.
 - Le tenant des opérations clients provient du JWT vérifié ; le tenant envoyé par le navigateur n'est pas utilisé comme autorité.
@@ -22,8 +24,8 @@ Dernière mise à jour : 2026-12-29
 - Gestion des sessions longues, refresh tokens rotatifs et révocation.
 - Tests automatisés unitaires, API et surtout tests d'isolation entre tenants A/B.
 - Migrations Prisma vérifiées et contraintes relationnelles composites pour renforcer l'intégrité inter-tenant.
-- Gestion des agences et utilisateurs, permissions/RBAC détaillées.
-- Produits de crédit, moteur de calcul, échéanciers, workflow crédit, remboursements, caisse et recouvrement.
+- Permissions/RBAC avancées et tests automatisés d'isolation tenant/agence.
+- Moteur de calcul financier, génération d'échéanciers, workflow crédit, remboursements, caisse et recouvrement.
 - Frontend Next.js/PWA, worker BullMQ, stockage objet, notifications et facturation SaaS.
 - Monitoring, sauvegardes, restauration, audit de sécurité et déploiement.
 
