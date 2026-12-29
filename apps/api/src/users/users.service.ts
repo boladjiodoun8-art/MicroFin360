@@ -1,5 +1,6 @@
 import { ConflictException, Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
+import { createHash, randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -24,22 +25,38 @@ export class UsersService {
     const email = dto.email.trim().toLowerCase();
     const exists = await this.prisma.user.findUnique({ where: { email }, select: { id: true } });
     if (exists) throw new ConflictException('Cette adresse e-mail est déjà utilisée');
-    const passwordHash = await bcrypt.hash(dto.password, 12);
-    return this.prisma.$transaction(async (tx) => {
-      const user = await tx.user.create({
-        data: { tenantId, branchId: primaryBranchId, email, passwordHash, firstName: dto.firstName.trim(), lastName: dto.lastName.trim(), role: dto.role as any, status: 'ACTIVE' },
-        select: { id: true, tenantId: true, branchId: true, email: true, firstName: true, lastName: true, role: true, status: true, createdAt: true },
+
+    const token = randomBytes(32).toString('base64url');
+    const tokenHash = createHash('sha256').update(token).digest('hex');
+    const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000);
+    const passwordHash = await bcrypt.hash(randomBytes(48).toString('hex'), 12);
+
+    const user = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.user.create({
+        data: { tenantId, branchId: primaryBranchId, email, passwordHash,
+          firstName: dto.firstName.trim(), lastName: dto.lastName.trim(),
+          role: dto.role as any, status: 'INVITED' },
+        select: { id: true, tenantId: true, branchId: true, email: true, firstName: true,
+          lastName: true, role: true, status: true, createdAt: true },
       });
       if (branchIds.length) await tx.userBranchAssignment.createMany({
-        data: branchIds.map((branchId) => ({ tenantId, userId: user.id, branchId, isPrimary: branchId === primaryBranchId })),
+        data: branchIds.map((branchId) => ({ tenantId, userId: created.id, branchId, isPrimary: branchId === primaryBranchId })),
       });
-      await tx.auditLog.create({ data: { tenantId, userId: actorId, action: 'CREATE', entityType: 'USER', entityId: user.id, metadata: { role: user.role, branchIds } } });
+      await tx.userInvitation.create({
+        data: { tenantId, userId: created.id, tokenHash, expiresAt },
+      });
+      await tx.auditLog.create({
+        data: { tenantId, userId: actorId, action: 'CREATE', entityType: 'USER',
+          entityId: created.id, metadata: { role: created.role, branchIds, status: 'INVITED' } },
+      });
       return tx.user.findUnique({
-        where: { id: user.id },
-        select: { id: true, tenantId: true, branchId: true, email: true, firstName: true, lastName: true, role: true, status: true, createdAt: true,
+        where: { id: created.id },
+        select: { id: true, tenantId: true, branchId: true, email: true, firstName: true,
+          lastName: true, role: true, status: true, createdAt: true,
           branchAssignments: { select: { isPrimary: true, branch: { select: { id: true, code: true, name: true } } } } },
       });
     });
+    return { ...user, invitationPath: `/activation?token=${token}`, invitationExpiresAt: expiresAt };
   }
 
   async list(tenantId: string): Promise<any> {
