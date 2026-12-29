@@ -108,7 +108,20 @@ export class AuthService implements OnModuleInit {
       !(await this.verifyPassword(input.password, user.passwordHash))) {
       throw new UnauthorizedException('Identifiants incorrects ou compte désactivé.');
     }
-    await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+    const loggedInAt = new Date();
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({ where: { id: user.id }, data: { lastLoginAt: loggedInAt } });
+      await tx.auditLog.create({
+        data: {
+          tenantId: user.tenantId,
+          userId: user.id,
+          action: 'LOGIN',
+          entityType: 'USER',
+          entityId: user.id,
+          metadata: { role: user.role, authenticatedAt: loggedInAt.toISOString() },
+        },
+      });
+    });
     return this.issueToken({ id: user.id, email: user.email, firstName: user.firstName,
       lastName: user.lastName, role: user.role, tenantId: user.tenantId });
   }
