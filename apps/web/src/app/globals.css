@@ -14,3 +14,23 @@
 .formswitch{text-align:center;margin-top:20px;color:var(--muted);font-size:12px}
 .formswitch button{border:0;background:none;color:#087f6b;font-weight:700;cursor:pointer;padding:0}
 @media(max-width:680px){.formgrid{grid-template-columns:1fr 1fr;gap:10px}}
+
+/* MicroFin360 — interface institutionnelle */
+:root{--ink:#102b46;--muted:#687b8d;--line:#e3eaf0;--blue:#102b46;--bg:#f3f6fa;--green:#20b89a}
+.brand span{color:#20b89a}
+.sidebar{background:linear-gradient(165deg,#102b46 0%,#0b2036 100%)}
+.nav a.active,.nav a:hover{background:#1c4560;border-left:3px solid #20b89a;padding-left:9px}
+.card{border-radius:16px;box-shadow:0 8px 24px #102b4608;transition:transform .18s ease,box-shadow .18s ease}
+.card:hover{transform:translateY(-2px);box-shadow:0 12px 28px #102b4612}
+.value{color:#102b46}
+.value-money{font-size:clamp(18px,2vw,25px);overflow-wrap:anywhere}
+.primary{background:#087f6b;transition:background .18s ease,transform .18s ease}
+.primary:hover:not(:disabled){background:#066a5a;transform:translateY(-1px)}
+.userpill{display:flex;flex-direction:column;gap:3px}
+.userpill strong{font-size:12px;color:#102b46}
+.userpill span{font-size:11px;color:#687b8d}
+.accounttools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.notice{padding:12px 15px;border:1px solid #f0d9a8;background:#fff9ed;color:#805b16;border-radius:10px;font-size:12px;margin:-12px 0 20px}
+.riskpill{border-radius:999px;padding:8px 12px;background:#fff3e7;color:#9a5a14;font-size:11px;font-weight:700}
+.sectionhead .sub{margin:5px 0 0}
+@media(max-width:680px){.accounttools{width:100%;justify-content:space-between}.userpill{min-width:0;flex:1}.sectionhead{align-items:flex-start;gap:12px;flex-wrap:wrap}.value-money{font-size:18px}}
