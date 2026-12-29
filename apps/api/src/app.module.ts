@@ -6,7 +6,8 @@ import { BranchesModule } from './branches/branches.module';
 import { UsersModule } from './users/users.module';
 import { CreditProductsModule } from './credit-products/credit-products.module';
 import { CreditsModule } from './credits/credits.module';
-import { DashboardModule } from './dashboard/dashboard.module';\nimport { PlatformModule } from './platform/platform.module';
+import { DashboardModule } from './dashboard/dashboard.module';
+import { PlatformModule } from './platform/platform.module';
 import { PrismaService } from './prisma/prisma.service';
 
 @Controller('health')
