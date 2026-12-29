@@ -25,3 +25,8 @@ jobs:
           DATABASE_URL: postgresql://microfin:microfin_dev@localhost:5432/microfin360
       - name: Build API
         run: pnpm --filter @microfin360/api build
+      - name: Build web
+        run: pnpm --filter @microfin360/web build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+          API_INTERNAL_URL: http://localhost:4000
