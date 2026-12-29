@@ -1,10 +1,18 @@
 import { ConflictException, Injectable, OnModuleInit, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
-import { randomUUID } from 'crypto';
+import { randomUUID, scrypt as scryptCallback, timingSafeEqual } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+
+function deriveScrypt(password: string, salt: Buffer, keyLength: number, N: number, r: number, p: number): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    scryptCallback(password, salt, keyLength, { N, r, p, maxmem: 64 * 1024 * 1024 }, (error, key) => {
+      if (error) reject(error); else resolve(key as Buffer);
+    });
+  });
+}
 
 @Injectable()
 export class AuthService implements OnModuleInit {
@@ -12,10 +20,10 @@ export class AuthService implements OnModuleInit {
 
   async onModuleInit(): Promise<void> {
     const email = process.env.PLATFORM_ADMIN_EMAIL?.trim().toLowerCase();
-    const password = process.env.PLATFORM_ADMIN_INITIAL_PASSWORD;
-    if (!email && !password) return;
-    if (!email || !password || password.length < 12) {
-      throw new Error('PLATFORM_ADMIN_EMAIL and a PLATFORM_ADMIN_INITIAL_PASSWORD of at least 12 characters are required together.');
+    const passwordHash = process.env.PLATFORM_ADMIN_PASSWORD_HASH?.trim();
+    if (!email && !passwordHash) return;
+    if (!email || !passwordHash || !/^scrypt\$\d+\$\d+\$\d+\$[A-Za-z0-9_-]+\$[A-Za-z0-9_-]+$/.test(passwordHash)) {
+      throw new Error('PLATFORM_ADMIN_EMAIL and a valid PLATFORM_ADMIN_PASSWORD_HASH are required together.');
     }
 
     const existing = await this.prisma.user.findUnique({ where: { email } });
@@ -26,7 +34,6 @@ export class AuthService implements OnModuleInit {
       return;
     }
 
-    const passwordHash = await bcrypt.hash(password, 12);
     await this.prisma.user.create({
       data: {
         email, passwordHash, firstName: 'Administrateur', lastName: 'MicroFin360',
@@ -62,12 +69,27 @@ export class AuthService implements OnModuleInit {
     if (!user || user.status !== 'ACTIVE' ||
       (user.role !== 'SUPER_ADMIN' && !user.tenantId) ||
       (user.role === 'SUPER_ADMIN' && user.tenantId !== null) ||
-      !(await bcrypt.compare(input.password, user.passwordHash))) {
+      !(await this.verifyPassword(input.password, user.passwordHash))) {
       throw new UnauthorizedException('Identifiants incorrects ou compte désactivé.');
     }
     await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
     return this.issueToken({ id: user.id, email: user.email, firstName: user.firstName,
       lastName: user.lastName, role: user.role, tenantId: user.tenantId });
+  }
+
+  private async verifyPassword(password: string, encoded: string): Promise<boolean> {
+    if (encoded.startsWith('$2')) return bcrypt.compare(password, encoded);
+    const parts = encoded.split('$');
+    if (parts.length !== 6 || parts[0] !== 'scrypt') return false;
+    try {
+      const N = Number(parts[1]), r = Number(parts[2]), p = Number(parts[3]);
+      const salt = Buffer.from(parts[4], 'base64url');
+      const expected = Buffer.from(parts[5], 'base64url');
+      if (!Number.isSafeInteger(N) || !Number.isSafeInteger(r) || !Number.isSafeInteger(p) ||
+          N < 2 || r < 1 || p < 1 || expected.length < 32) return false;
+      const actual = await deriveScrypt(password, salt, expected.length, N, r, p);
+      return actual.length === expected.length && timingSafeEqual(actual, expected);
+    } catch { return false; }
   }
 
   private async issueToken(user: { id: string; email: string; firstName: string; lastName: string; role: string; tenantId: string | null }) {
