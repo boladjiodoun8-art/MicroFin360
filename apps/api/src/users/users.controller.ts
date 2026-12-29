@@ -14,7 +14,7 @@ import { UsersService } from './users.service';
 export class UsersController {
   constructor(private readonly users: UsersService) {}
   @Post() create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateUserDto): Promise<any> {
-    return this.users.create(user.tenantId, dto);
+    return this.users.create(user.tenantId, user.sub, dto);
   }
   @Get() list(@CurrentUser() user: AuthenticatedUser): Promise<any> {
     return this.users.list(user.tenantId);
