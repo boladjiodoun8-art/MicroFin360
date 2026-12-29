@@ -234,6 +234,7 @@ model Credit {
 
 model Installment {
   id              String            @id @default(uuid()) @db.Uuid
+  tenantId        String            @db.Uuid
   creditId        String            @db.Uuid
   sequence        Int
   dueDate         DateTime
@@ -265,7 +266,7 @@ model Payment {
   createdAt      DateTime      @default(now())
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  credit Credit @relation(fields: [creditId], references: [id], onDelete: Restrict)
+  credit Credit @relation(fields: [tenantId, creditId], references: [tenantId, id], onDelete: Restrict)
 
   @@unique([tenantId, idempotencyKey])
   @@index([tenantId, receivedAt])
