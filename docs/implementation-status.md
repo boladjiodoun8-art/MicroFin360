@@ -3,23 +3,26 @@
 Dernière mise à jour : 2026-12-29
 
 ## Réalisé dans cette branche
-- Architecture fonctionnelle et technique, rôles, modules, règles et roadmap documentés.
-- Monorepo pnpm et premier service API NestJS.
-- Endpoint de santé API et endpoint de readiness qui vérifie PostgreSQL.
-- Package Prisma et premier modèle de données : institutions, utilisateurs, agences, clients, produits de crédit, crédits, échéances, paiements, audit, notifications et outbox.
-- PostgreSQL et Redis locaux via Docker Compose.
-- Workflow GitHub Actions initial : validation Prisma et compilation API.
+- Monorepo pnpm, API NestJS, PostgreSQL/Redis via Docker Compose et package Prisma.
+- Endpoints de santé API et de disponibilité de la base.
+- Modèle de données initial : institutions, utilisateurs, agences, clients, produits de crédit, crédits, échéances, paiements, audit, notifications et outbox.
+- Inscription d'une institution avec création atomique de son premier compte ADMIN.
+- Connexion par e-mail/mot de passe avec hachage bcrypt et jeton JWT d'accès de 15 minutes.
+- Route protégée de consultation du compte connecté.
+- API clients : création, liste paginée/recherche et consultation individuelle.
+- Le tenant des opérations clients provient du JWT vérifié ; le tenant envoyé par le navigateur n'est pas utilisé comme autorité.
+- Validation globale des DTO avec rejet des propriétés non autorisées.
 
 ## À construire ensuite
-- Migrations Prisma vérifiées et tests d'intégrité des relations tenant.
-- Authentification, gestion des sessions et révocation.
-- Guards tenant et RBAC côté API.
-- Agences et clients : endpoints, DTO, validations, pagination et tests.
-- Workflow crédit, échéanciers, paiements, caisse, impayés et recouvrement.
+- Gestion des sessions longues, refresh tokens rotatifs et révocation.
+- Tests automatisés unitaires, API et surtout tests d'isolation entre tenants A/B.
+- Migrations Prisma vérifiées et contraintes relationnelles composites pour renforcer l'intégrité inter-tenant.
+- Gestion des agences et utilisateurs, permissions/RBAC détaillées.
+- Produits de crédit, moteur de calcul, échéanciers, workflow crédit, remboursements, caisse et recouvrement.
 - Frontend Next.js/PWA, worker BullMQ, stockage objet, notifications et facturation SaaS.
-- Tests automatisés approfondis, audit de sécurité et déploiement.
+- Monitoring, sauvegardes, restauration, audit de sécurité et déploiement.
 
 ## Limites et sécurité
-Le schéma initial est une base de travail, pas une preuve d'isolation multi-tenant. Les services devront appliquer le tenant issu de l'identité authentifiée, les tests A/B devront démontrer l'absence de fuite, et des contraintes de base de données complémentaires devront être évaluées.
+L'authentification et le filtrage tenant de l'API clients constituent une première tranche, pas une certification de sécurité. Le périmètre d'accès par agence et la séparation des fonctions ne sont pas encore appliqués. Le jeton d'accès n'est pas accompagné d'un mécanisme de renouvellement/révocation.
 
-**Le logiciel n'est pas prêt pour des données personnelles réelles ni des transactions financières.** Aucun calcul de crédit ou paiement réel n'est implémenté à ce stade. Les migrations, le build et les tests doivent réussir avant de poursuivre l'intégration métier.
+**Ne pas utiliser ce logiciel avec des données personnelles réelles ni pour exécuter des transactions financières à ce stade.** Les migrations, le build, les tests multi-tenant et les contrôles de sécurité doivent être validés avant un pilote réel.
