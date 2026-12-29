@@ -23,6 +23,17 @@ jobs:
         run: pnpm --filter @microfin360/database db:validate
         env:
           DATABASE_URL: postgresql://microfin:microfin_dev@localhost:5432/microfin360
+      - name: Generate initial Prisma migration SQL
+        run: |
+          mkdir -p packages/database/prisma/migrations/20261229110000_initial
+          pnpm --filter @microfin360/database exec prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script > packages/database/prisma/migrations/20261229110000_initial/migration.sql
+          test -s packages/database/prisma/migrations/20261229110000_initial/migration.sql
+      - name: Upload generated migration SQL
+        uses: actions/upload-artifact@v4
+        with:
+          name: microfin360-initial-prisma-migration
+          path: packages/database/prisma/migrations/20261229110000_initial/migration.sql
+          if-no-files-found: error
       - name: Build API
         run: pnpm --filter @microfin360/api build
       - name: Build web
