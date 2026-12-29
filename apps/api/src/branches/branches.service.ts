@@ -16,9 +16,13 @@ export class BranchesService {
     });
   }
 
-  async list(tenantId: string, includeInactive = false): Promise<any> {
+  async list(tenantId: string, includeInactive = false, allowedBranchIds?: string[]): Promise<any> {
     return this.prisma.branch.findMany({
-      where: { tenantId, ...(includeInactive ? {} : { isActive: true }) },
+      where: {
+        tenantId,
+        ...(includeInactive ? {} : { isActive: true }),
+        ...(allowedBranchIds ? { id: { in: allowedBranchIds } } : {}),
+      },
       orderBy: { name: 'asc' },
       include: {
         _count: { select: { users: true, staffAssignments: true, clients: true, credits: true } },
@@ -26,14 +30,14 @@ export class BranchesService {
     });
   }
 
-  async getOne(tenantId: string, id: string): Promise<any> {
+  async getOne(tenantId: string, id: string, allowedBranchIds?: string[]): Promise<any> {
     const branch = await this.prisma.branch.findFirst({
-      where: { id, tenantId },
+      where: { id, tenantId, ...(allowedBranchIds ? { id: { in: allowedBranchIds } } : {}) },
       include: {
         _count: { select: { users: true, staffAssignments: true, clients: true, credits: true } },
       },
     });
-    if (!branch) throw new NotFoundException('Agence introuvable');
+    if (!branch) throw new NotFoundException('Agence introuvable ou accès non autorisé');
     return branch;
   }
 
