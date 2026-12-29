@@ -20,7 +20,7 @@ export default function LoginForm() {
       const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
       const result=await response.json();
       if(!response.ok) throw new Error(Array.isArray(result.message)?result.message.join(' '):result.message||'Opération impossible.');
-      window.location.assign('/dashboard');
+      window.location.assign(result.role==='SUPER_ADMIN'?'/platform':'/dashboard');
     } catch(e) { setError(e instanceof Error?e.message:'Une erreur est survenue.'); }
     finally { setBusy(false); }
   }
