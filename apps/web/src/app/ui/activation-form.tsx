@@ -1,0 +1,8 @@
+'use client';
+import { FormEvent, useState } from 'react';
+export default function ActivationForm({token}:{token:string}){
+ const [password,setPassword]=useState('');const [confirm,setConfirm]=useState('');const [busy,setBusy]=useState(false);const [error,setError]=useState('');
+ async function submit(e:FormEvent){e.preventDefault();setError('');if(password!==confirm){setError('Les deux mots de passe ne correspondent pas.');return;}setBusy(true);try{const response=await fetch('/api/activation',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,password})});const body=await response.json();if(!response.ok)throw new Error(Array.isArray(body.message)?body.message.join(' '):body.message||'Activation impossible.');window.location.assign('/dashboard');}catch(e){setError(e instanceof Error?e.message:'Une erreur est survenue.');}finally{setBusy(false)}}
+ if(!token)return <div className="notice">Lien d’activation manquant. Demandez une nouvelle invitation à votre administrateur.</div>;
+ return <form onSubmit={submit} className="activationform"><div className="field"><label>Nouveau mot de passe</label><input type="password" required minLength={12} maxLength={100} autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)}/><small>12 caractères minimum.</small></div><div className="field"><label>Confirmer le mot de passe</label><input type="password" required minLength={12} maxLength={100} autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)}/></div>{error&&<p className="error" role="alert">{error}</p>}<button className="primary" disabled={busy}>{busy?'Activation…':'Activer mon compte'}</button></form>;
+}
