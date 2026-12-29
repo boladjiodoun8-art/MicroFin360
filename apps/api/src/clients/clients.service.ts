@@ -28,7 +28,9 @@ export class ClientsService {
 
   async list(user: AuthenticatedUser, page: number, limit: number, search?: string): Promise<any> {
     const tenantId = user.tenantId;
-    const branchScope = user.role === 'ADMIN' || user.role === 'DIRECTOR' ? {} : { branchId: user.branchId || '__NO_BRANCH__' };
+    const isTenantManager = user.role === 'ADMIN' || user.role === 'DIRECTOR';
+    if (!isTenantManager && !user.branchId) return { success: true, data: [], meta: { page: Math.max(1, page), limit: Math.min(100, Math.max(1, limit)), total: 0, pages: 0 } };
+    const branchScope = isTenantManager ? {} : { branchId: user.branchId! };
     const safePage = Math.max(1, page);
     const safeLimit = Math.min(100, Math.max(1, limit));
     const term = search?.trim();
@@ -46,7 +48,9 @@ export class ClientsService {
 
   async getOne(user: AuthenticatedUser, id: string): Promise<any> {
     const tenantId = user.tenantId;
-    const branchScope = user.role === 'ADMIN' || user.role === 'DIRECTOR' ? {} : { branchId: user.branchId || '__NO_BRANCH__' };
+    const isTenantManager = user.role === 'ADMIN' || user.role === 'DIRECTOR';
+    if (!isTenantManager && !user.branchId) throw new NotFoundException('Client introuvable.');
+    const branchScope = isTenantManager ? {} : { branchId: user.branchId! };
     const client = await this.prisma.client.findFirst({ where: { id, tenantId, ...branchScope, status: { not: 'ARCHIVED' } }, include: { branch: true } });
     if (!client) throw new NotFoundException('Client introuvable.');
     return { success: true, data: client };
