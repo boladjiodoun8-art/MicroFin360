@@ -1,4 +1,6 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, NotFoundException, Param, Patch, UseGuards } from '@nestjs/common';
+import { AuthenticatedUser } from '../auth/auth.types';
+import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
@@ -32,5 +34,45 @@ export class PlatformController {
         })),
       },
     };
+  }
+
+  @Patch('institutions/:id/status')
+  async updateInstitutionStatus(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() body: { isActive?: boolean; reason?: string },
+  ) {
+    if (typeof body?.isActive !== 'boolean') {
+      throw new BadRequestException('Le nouveau statut de l’institution est obligatoire.');
+    }
+    const reason = body.reason?.trim();
+    if (!reason || reason.length < 8) {
+      throw new BadRequestException('Un motif d’au moins 8 caractères est obligatoire.');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const institution = await tx.tenant.findUnique({ where: { id }, select: { id: true, name: true, isActive: true } });
+      if (!institution) throw new NotFoundException('Institution introuvable.');
+      if (institution.isActive === body.isActive) {
+        return { success: true, data: institution, message: 'Le statut de l’institution est déjà à jour.' };
+      }
+
+      const updated = await tx.tenant.update({
+        where: { id },
+        data: { isActive: body.isActive },
+        select: { id: true, name: true, isActive: true, updatedAt: true },
+      });
+      await tx.auditLog.create({
+        data: {
+          tenantId: null,
+          userId: user.sub,
+          action: 'CONFIGURE',
+          entityType: 'TENANT',
+          entityId: id,
+          metadata: { previousStatus: institution.isActive, newStatus: body.isActive, reason },
+        },
+      });
+      return { success: true, data: updated };
+    });
   }
 }
