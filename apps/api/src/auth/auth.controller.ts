@@ -12,14 +12,14 @@ export class AuthController {
   constructor(private readonly auth: AuthService, private readonly prisma: PrismaService) {}
 
   @Post('register')
-  register(@Body() body: RegisterDto) { return this.auth.register(body); }
+  register(@Body() body: RegisterDto): Promise<any> { return this.auth.register(body); }
 
   @Post('login')
-  login(@Body() body: LoginDto) { return this.auth.login(body); }
+  login(@Body() body: LoginDto): Promise<any> { return this.auth.login(body); }
 
   @Get('me')
   @UseGuards(JwtAuthGuard)
-  async me(@CurrentUser() user: AuthenticatedUser) {
+  async me(@CurrentUser() user: AuthenticatedUser): Promise<any> {
     const account = await this.prisma.user.findFirst({
       where: { id: user.sub, tenantId: user.tenantId, status: 'ACTIVE' },
       select: { id: true, email: true, firstName: true, lastName: true, role: true, tenantId: true, branchId: true },
