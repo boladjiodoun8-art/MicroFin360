@@ -2,6 +2,7 @@ import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { AcceptInvitationDto } from './dto/accept-invitation.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { CurrentUser } from './current-user.decorator';
 import { AuthenticatedUser } from './auth.types';
@@ -13,6 +14,9 @@ export class AuthController {
 
   @Post('register')
   register(@Body() body: RegisterDto): Promise<any> { return this.auth.register(body); }
+
+  @Post('accept-invitation')
+  acceptInvitation(@Body() body: AcceptInvitationDto): Promise<any> { return this.auth.acceptInvitation(body); }
 
   @Post('login')
   login(@Body() body: LoginDto): Promise<any> { return this.auth.login(body); }
