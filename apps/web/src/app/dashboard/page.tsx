@@ -14,7 +14,7 @@ const base = () => process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_U
 async function api(path: string, token: string) {
   return fetch(`${base()}/api/v1/${path}`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
 }
-const roles: Record<string, string> = { ADMIN: 'Administrateur', DIRECTOR: 'Direction', BRANCH_MANAGER: 'Responsable d’agence', CREDIT_AGENT: 'Agent de crédit', CASHIER: 'Caissier' };
+const roles: Record<string, string> = { ADMIN: 'Administrateur', DIRECTOR: 'Direction', BRANCH_MANAGER: 'Responsable d’agence', CREDIT_AGENT: 'Agent de crédit', CASHIER: 'Caissier', TONTINIER: 'Tontinier' };
 const statuses: Record<string, string> = { DRAFT: 'Brouillon', REQUESTED: 'Soumis', UNDER_ANALYSIS: 'En analyse', APPROVED: 'Approuvé', REFUSED: 'Refusé', DISBURSED: 'Décaissé', ACTIVE: 'Actif', OVERDUE: 'En retard', COMPLETED: 'Clôturé', CANCELLED: 'Annulé', DEFAULTED: 'Défaut' };
 
 export default async function Dashboard() {
@@ -38,7 +38,7 @@ export default async function Dashboard() {
   const workspace = account.role === 'ADMIN' || account.role === 'DIRECTOR' ? 'Toutes les agences' : (branchNames.join(', ') || account.branch?.name || 'Aucune agence affectée');
   return <div className="shell">
     <aside className="sidebar">
-      <div className="brand">MicroFin<span>360</span></div>
+      <div className="brand">GEST<span>mFin360</span></div>
       <div className="navlabel">ESPACE INSTITUTION</div>
       <nav className="nav"><a className="active" href="/dashboard">Vue d’ensemble</a><a href="/dashboard/clients">Clients</a><a href="/dashboard/credits">Dossiers de crédit</a><a href="/dashboard/caisse">Caisse & remboursements</a><a href="/dashboard/agences">Agences</a>{account.role === 'ADMIN' && <a href="/dashboard/personnel">Personnel</a>}{['ADMIN','DIRECTOR'].includes(account.role) && <a href="/dashboard/produits">Produits de crédit</a>}</nav>
       <div className="sidefoot">{account.tenant?.name || 'Votre institution'}<br/>Gestion sécurisée · GESTmFin360</div>
