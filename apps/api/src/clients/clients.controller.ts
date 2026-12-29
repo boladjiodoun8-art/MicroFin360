@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -11,17 +11,17 @@ export class ClientsController {
   constructor(private readonly clients: ClientsService) {}
 
   @Post()
-  create(@CurrentUser() user: AuthenticatedUser, @Body() body: CreateClientDto) {
+  create(@CurrentUser() user: AuthenticatedUser, @Body() body: CreateClientDto): Promise<any> {
     return this.clients.create(user.tenantId, body);
   }
 
   @Get()
-  list(@CurrentUser() user: AuthenticatedUser, @Query('page') page = '1', @Query('limit') limit = '20', @Query('search') search?: string) {
+  list(@CurrentUser() user: AuthenticatedUser, @Query('page') page = '1', @Query('limit') limit = '20', @Query('search') search?: string): Promise<any> {
     return this.clients.list(user.tenantId, Number(page) || 1, Number(limit) || 20, search);
   }
 
   @Get(':id')
-  getOne(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+  getOne(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string): Promise<any> {
     return this.clients.getOne(user.tenantId, id);
   }
 }
