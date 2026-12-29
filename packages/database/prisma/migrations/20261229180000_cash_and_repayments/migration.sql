@@ -16,6 +16,7 @@ CREATE TABLE "PaymentAllocation" (
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "PaymentAllocation_pkey" PRIMARY KEY ("id")
 );
+CREATE UNIQUE INDEX "PaymentAllocation_tenantId_paymentId_key" ON "PaymentAllocation"("tenantId", "paymentId");
 CREATE UNIQUE INDEX "PaymentAllocation_paymentId_key" ON "PaymentAllocation"("paymentId");
 CREATE INDEX "PaymentAllocation_tenantId_createdAt_idx" ON "PaymentAllocation"("tenantId", "createdAt");
 ALTER TABLE "PaymentAllocation" ADD CONSTRAINT "PaymentAllocation_tenantId_paymentId_fkey"

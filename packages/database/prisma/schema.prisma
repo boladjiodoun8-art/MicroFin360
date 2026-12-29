@@ -337,6 +337,7 @@ model PaymentAllocation {
 
   payment Payment @relation(fields: [tenantId, paymentId], references: [tenantId, id], onDelete: Restrict)
 
+  @@unique([tenantId, paymentId])
   @@unique([paymentId])
   @@index([tenantId, createdAt])
 }
