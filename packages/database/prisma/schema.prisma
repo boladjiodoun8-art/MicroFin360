@@ -14,6 +14,7 @@ enum UserRole {
   BRANCH_MANAGER
   CREDIT_AGENT
   CASHIER
+  TONTINIER
 }
 
 enum UserStatus {
