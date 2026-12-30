@@ -58,11 +58,13 @@ export class ClientsService {
     const safePage = Math.max(1, page);
     const safeLimit = Math.min(100, Math.max(1, limit));
     const term = search?.trim();
-    const where = { tenantId: user.tenantId, ...branchScope, ...(user.role === 'CREDIT_AGENT' ? { OR: [{ assignedAgentId: user.sub }, { credits: { some: { assignedAgentId: user.sub } } }] } : {}), status: { not: 'ARCHIVED' as const }, ...(term ? {
-      OR: [{ firstName: { contains: term, mode: 'insensitive' as const } },
-        { lastName: { contains: term, mode: 'insensitive' as const } },
-        { phone: { contains: term } }, { clientNumber: { contains: term, mode: 'insensitive' as const } }],
-    } : {}) };
+    const where = { tenantId: user.tenantId, ...branchScope, status: { not: 'ARCHIVED' as const },
+      AND: [
+        ...(user.role === 'CREDIT_AGENT' ? [{ OR: [{ assignedAgentId: user.sub }, { credits: { some: { assignedAgentId: user.sub } } }] }] : []),
+        ...(term ? [{ OR: [{ firstName: { contains: term, mode: 'insensitive' as const } },
+          { lastName: { contains: term, mode: 'insensitive' as const } },
+          { phone: { contains: term } }, { clientNumber: { contains: term, mode: 'insensitive' as const } }] }] : []),
+      ] };
     const [items, total] = await this.prisma.$transaction([
       this.prisma.client.findMany({ where, include: { branch: true, assignedAgent: { select: { id: true, firstName: true, lastName: true } } }, orderBy: { createdAt: 'desc' }, skip: (safePage - 1) * safeLimit, take: safeLimit }),
       this.prisma.client.count({ where }),
@@ -93,7 +95,8 @@ export class ClientsService {
     if (!manager && !allowed.length) throw new NotFoundException('Client introuvable.');
     const branchScope = manager ? {} : { branchId: { in: allowed } };
     const client = await this.prisma.client.findFirst({
-      where: { id, tenantId: user.tenantId, ...branchScope, ...(user.role === 'CREDIT_AGENT' ? { OR: [{ assignedAgentId: user.sub }, { credits: { some: { assignedAgentId: user.sub } } }] } : {}), status: { not: 'ARCHIVED' } },
+      where: { id, tenantId: user.tenantId, ...branchScope, status: { not: 'ARCHIVED' },
+        ...(user.role === 'CREDIT_AGENT' ? { AND: [{ OR: [{ assignedAgentId: user.sub }, { credits: { some: { assignedAgentId: user.sub } } }] }] } : {}) },
       include: { branch: true, assignedAgent: { select: { id: true, firstName: true, lastName: true } } },
     });
     if (!client) throw new NotFoundException('Client introuvable.');
