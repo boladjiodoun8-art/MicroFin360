@@ -58,7 +58,7 @@ export default async function PlatformHome({ searchParams }: PageProps) {
     <main className="main">
       <header className="top">
         <div><div className="eyebrow">CONSOLE ADMIN · GESTmFin360</div><h1 className="heading">Bienvenue, {identity.data.firstName}.</h1><p className="sub">Administration centrale des institutions, directions générales, agences et équipes.</p></div>
-        <div className="accounttools"><div className="userpill"><strong>ADMIN GESTmFin360</strong><span>{identity.data.email}</span></div><LogoutButton/></div>
+        <div className="accounttools"><div className="userpill"><strong>ADMIN GESTmFin360</strong><span>{identity.data.email}</span></div><LogoutButton userScope={(identity.data.tenantId || 'platform') + '-' + identity.data.id}/></div>
       </header>
       {!available && <div className="notice">Les indicateurs de la plateforme sont momentanément indisponibles.</div>}
       <section className="cards">
