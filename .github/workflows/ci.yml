@@ -28,6 +28,8 @@ jobs:
           DATABASE_URL: postgresql://microfin:microfin_dev@localhost:5432/microfin360
       - name: Build API
         run: pnpm --filter @microfin360/api build
+      - name: Run API safety smoke tests
+        run: node --test apps/api/test/*.test.cjs
       - name: Build web
         run: pnpm --filter @microfin360/web build
         env:
