@@ -141,3 +141,53 @@ test('une remise exacte comptabilise le remboursement une seule fois avec ventil
   assert.equal(creditUpdates[0].outstandingBalance.toString(), '50');
   assert.equal(remittanceUpdates[0].status, 'ACCEPTED');
 });
+
+test('refuse une correction sans motif avant toute écriture', async () => {
+  let transactionStarted = false;
+  const service = new FieldWorkService({
+    $transaction: async () => { transactionStarted = true; },
+  });
+  const manager = { ...agent, sub: 'manager-1', role: 'BRANCH_MANAGER' };
+  await assert.rejects(
+    () => service.correctCollection(manager, 'collection-4', '900', '   '),
+    BadRequestException,
+  );
+  assert.equal(transactionStarted, false);
+});
+
+test('conserve l’historique et le motif lors de la correction d’une collecte non remise', async () => {
+  const original = {
+    id: 'collection-5', tenantId: 'tenant-1', branchId: 'branch-1',
+    status: 'COLLECTED', amount: decimal('1000'), receiptNumber: 'COL-5',
+    remittanceId: null, remittance: null,
+  };
+  const corrections = [];
+  const updates = [];
+  const tx = {
+    fieldCollection: {
+      findFirst: async () => original,
+      update: async ({ data }) => { updates.push(data); return { ...original, ...data }; },
+    },
+    fieldCollectionCorrection: {
+      create: async ({ data }) => { corrections.push(data); return data; },
+    },
+    auditLog: { create: async () => ({}) },
+    eventOutbox: { create: async () => ({}) },
+  };
+  const service = new FieldWorkService({
+    $transaction: async callback => callback(tx),
+  });
+  const manager = { ...agent, sub: 'manager-1', role: 'BRANCH_MANAGER' };
+  const result = await service.correctCollection(
+    manager, 'collection-5', '1200', 'Erreur de saisie constatée',
+  );
+
+  assert.equal(result.data.previousAmount, '1000');
+  assert.equal(result.data.correctedAmount, '1200');
+  assert.equal(corrections.length, 1);
+  assert.equal(corrections[0].previousAmount.toString(), '1000');
+  assert.equal(corrections[0].correctedAmount.toString(), '1200');
+  assert.equal(corrections[0].reason, 'Erreur de saisie constatée');
+  assert.equal(corrections[0].correctedById, 'manager-1');
+  assert.equal(updates[0].amount.toString(), '1200');
+});
