@@ -133,9 +133,15 @@ export class FieldWorkService {
     }
     try {
       const result = await this.prisma.$transaction(async tx => {
-        const remittance = await tx.fieldRemittance.findFirst({ where: { id, tenantId: user.tenantId, status: 'SUBMITTED' }, include: { collections: { include: { credit: true } } } });
-        if (!remittance) throw new ConflictException('Cette remise vient d’être traitée par une autre opération. Actualisez son statut.');
+        const remittance = await tx.fieldRemittance.findFirst({ where: { id, tenantId: user.tenantId }, include: { collections: { include: { credit: true } } } });
+        if (!remittance) throw new NotFoundException('Bordereau de remise introuvable.');
         if (!this.canAccessBranch(user, remittance.branchId)) throw new ForbiddenException('Cette remise ne relève pas de votre agence.');
+        if (remittance.status !== 'SUBMITTED') {
+          if (['ACCEPTED', 'DISPUTED'].includes(remittance.status) && remittance.cashierId === user.sub && remittance.receivedAmount?.equals(received)) {
+            return { remittance, postedPayments: remittance.status === 'ACCEPTED' ? remittance.collections.length : 0, duplicate: true };
+          }
+          throw new ConflictException('Cette remise vient d’être traitée ou modifiée. Actualisez son statut avant toute nouvelle action.');
+        }
         const session = await tx.cashSession.findFirst({ where: { tenantId: user.tenantId, branchId: remittance.branchId, cashierId: user.sub, status: 'OPEN' } });
         if (!session) throw new ConflictException('Ouvrez d’abord votre caisse dans cette agence pour réceptionner les espèces.');
         const difference = received.minus(remittance.expectedAmount);
@@ -170,7 +176,7 @@ export class FieldWorkService {
         await tx.eventOutbox.create({ data: { tenantId: user.tenantId, eventType: 'field.remittance.accepted', aggregateId: remittance.id, payload: { remittanceId: remittance.id, amount: received.toString(), collectionCount: remittance.collections.length } } });
         return { remittance: updated, postedPayments: remittance.collections.length };
       }, { isolationLevel: 'Serializable' } as any);
-      return { success: true, data: result };
+      return { success: true, data: result, ...(result.duplicate ? { duplicate: true } : {}) };
     } catch (error: any) {
       if (error?.code === 'P2034') {
         const duplicate = await this.prisma.fieldRemittance.findFirst({
