@@ -39,7 +39,7 @@ export class ClientsService {
     const client = await this.prisma.client.create({
       data: { tenantId: user.tenantId, branchId, createdById: user.sub, assignedAgentId, clientNumber, firstName: input.firstName.trim(),
         lastName: input.lastName.trim(), phone: input.phone?.trim(), email: input.email?.trim().toLowerCase(),
-        address: input.address?.trim(), occupation: input.occupation?.trim() },
+        address: input.address?.trim(), occupation: input.occupation?.trim() }, include: { branch: true, assignedAgent: { select: { id: true, firstName: true, lastName: true } } },
     });
     return { success: true, data: client };
   }
@@ -58,7 +58,7 @@ export class ClientsService {
         { phone: { contains: term } }, { clientNumber: { contains: term, mode: 'insensitive' as const } }],
     } : {}) };
     const [items, total] = await this.prisma.$transaction([
-      this.prisma.client.findMany({ where, orderBy: { createdAt: 'desc' }, skip: (safePage - 1) * safeLimit, take: safeLimit }),
+      this.prisma.client.findMany({ where, include: { branch: true, assignedAgent: { select: { id: true, firstName: true, lastName: true } } }, orderBy: { createdAt: 'desc' }, skip: (safePage - 1) * safeLimit, take: safeLimit }),
       this.prisma.client.count({ where }),
     ]);
     return { success: true, data: items, meta: { page: safePage, limit: safeLimit, total, pages: Math.ceil(total / safeLimit) } };
@@ -76,7 +76,7 @@ export class ClientsService {
       if (!agent) throw new BadRequestException('Le chargé de crédit doit être actif et affecté à cette agence.');
     }
     return this.prisma.$transaction(async tx => {
-      const updated = await tx.client.update({ where: { id: client.id }, data: { assignedAgentId }, include: { branch: true } });
+      const updated = await tx.client.update({ where: { id: client.id }, data: { assignedAgentId }, include: { branch: true, assignedAgent: { select: { id: true, firstName: true, lastName: true } } } });
       await tx.auditLog.create({ data: { tenantId: user.tenantId, userId: user.sub, action: 'UPDATE', entityType: 'Client', entityId: id, metadata: { assignmentChanged: true, previousAssignedAgentId: client.assignedAgentId, assignedAgentId } } });
       return { success: true, data: updated };
     });
@@ -88,7 +88,7 @@ export class ClientsService {
     const branchScope = manager ? {} : { branchId: { in: allowed } };
     const client = await this.prisma.client.findFirst({
       where: { id, tenantId: user.tenantId, ...branchScope, ...(user.role === 'CREDIT_AGENT' ? { OR: [{ assignedAgentId: user.sub }, { createdById: user.sub }, { credits: { some: { OR: [{ assignedAgentId: user.sub }, { createdById: user.sub }] } } }] } : {}), status: { not: 'ARCHIVED' } },
-      include: { branch: true },
+      include: { branch: true, assignedAgent: { select: { id: true, firstName: true, lastName: true } } },
     });
     if (!client) throw new NotFoundException('Client introuvable.');
     return { success: true, data: client };
