@@ -1,28 +1,26 @@
 # MicroFin360
+La gestion complète de votre microfinance, au même endroit.
 
-**La gestion complète de votre microfinance, au même endroit.**
+# GESTmFin360
 
-MicroFin360 est un SaaS multi-institutions destiné aux institutions de microfinance d'Afrique francophone. Il vise à unifier le cycle opérationnel : clients, crédits, échéanciers, remboursements, caisse, impayés, recouvrement, rapports et administration.
+GESTmFin360 est un SaaS multi-institutions destiné aux institutions de microfinance d'Afrique francophone. Il centralise la gestion des institutions, agences, utilisateurs, clients, crédits, caisse et activités de recouvrement.
 
-> **État du dépôt :** fondation technique en construction. Ce dépôt ne constitue pas encore un logiciel prêt pour des opérations financières réelles. Les modules métier, contrôles de sécurité, tests et intégrations doivent être implémentés et validés avant un pilote.
+> **État du projet :** version de développement avancée. Les compilations API/web, la validation Prisma et la construction du conteneur API passent sur la branche de développement. L'API déployée répond au contrôle de disponibilité et signale la base connectée. Cela ne vaut pas encore certification des parcours financiers réels ni validation complète du mode hors connexion. Ne pas utiliser pour tenir une comptabilité réglementaire ou effectuer un pilote financier sans recette métier et contrôle de sécurité.
 
-## Architecture cible
-- Frontend : Next.js, React, Tailwind CSS
-- API : NestJS REST, versionnée sous `/api/v1`
+## Architecture
+- Frontend : Next.js
+- API : NestJS REST sous `/api/v1`
 - Données : PostgreSQL et Prisma
-- Traitements asynchrones : Redis et BullMQ
-- Documents : stockage objet S3-compatible
-- Traçabilité : audit et Transactional Outbox
+- Contrôles : authentification, rôles, séparation par institution et agence
+- Mode hors connexion : PWA, collectes provisoires chiffrées localement et synchronisation idempotente à la reconnexion
 
-Voir [Architecture et feuille de route](docs/architecture.md) et [le guide de déploiement](docs/deployment.md). Le frontend de développement se lance avec `pnpm dev:web` ; configurer `API_INTERNAL_URL` pour relier le serveur Next.js à l'API.
+## Principes de sécurité et de gestion
+1. Isolation des données par institution, contrôlée côté serveur.
+2. Montants financiers traités en Decimal/NUMERIC.
+3. Aucune suppression silencieuse d'une opération financière : toute correction doit être tracée.
+4. Transactions atomiques et clés d'idempotence pour les écritures financières prises en charge.
+5. Permissions vérifiées par l'API, pas uniquement par l'interface.
+6. Une collecte saisie hors connexion reste provisoire jusqu'à confirmation du serveur.
+7. Les fonctionnalités non validées en conditions réelles ne doivent pas être considérées comme prêtes pour la production.
 
-## Principes non négociables
-1. Isolation stricte des données par institution, imposée côté serveur.
-2. Montants en Decimal/NUMERIC, jamais en flottants.
-3. Aucune suppression silencieuse d'une opération financière : correction/annulation tracée.
-4. Transactions atomiques, idempotence et protection contre les écritures concurrentes.
-5. Séparation des fonctions selon les droits.
-6. Permissions vérifiées par l'API, pas seulement par l'interface.
-7. Environnements et secrets de production séparés.
-
-Le produit est conçu pour plusieurs pays d'Afrique francophone : devise, fuseau horaire, formats, paramètres et règles doivent être configurables par institution. Les obligations réglementaires locales doivent être validées pays par pays avant commercialisation.
+Voir [Architecture et feuille de route](docs/architecture.md) et [le guide de déploiement](docs/deployment.md).
