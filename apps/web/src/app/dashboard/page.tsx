@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import LogoutButton from '../ui/logout-button';
+import RoleAiAssistant from '../ui/role-ai-assistant';
 type Account={firstName:string;lastName:string;email:string;role:string;tenant?:{name:string;currency:string};branch?:{id:string;name:string;code:string}|null;branchAssignments?:{isPrimary:boolean;branch:{id:string;name:string;code:string}}[]};
 type Credit={id:string;creditNumber:string;status:string;principalAmount:string|number;client?:{firstName:string;lastName:string};createdAt:string};
 type Summary={activeClients:number;activeCredits:number;overdueCredits:number;outstandingPortfolio:number;repaymentsToday:number;repaymentTransactionsToday:number};
@@ -23,5 +24,5 @@ export default async function Dashboard(){const token=(await cookies()).get('mf3
  {role==='CASHIER'&&<section className="section"><div className="sectionhead"><div><h2>Mes opérations de caisse</h2><p className="sub">Accédez à votre caisse, contrôlez les remises des agents et suivez les opérations qui vous sont attribuées.</p></div><a className="primary compact" href="/dashboard/caisse">Ouvrir ma caisse</a></div><div className="notice">Les opérations de caisse sont accessibles dans votre espace dédié. Les données de gestion du crédit et du personnel ne sont pas affichées ici.</div></section>}
  {role==='TONTINIER'&&<section className="section"><h2>Espace tontinier</h2><div className="notice">Votre rôle est reconnu dans les comptes et les autorisations. Le module opérationnel de tontine n’est pas encore activé ; aucune opération ne sera simulée ou enregistrée avant sa mise en place.</div></section>}
  {role==='BRANCH_MANAGER'&&<section className="section"><div className="sectionhead"><div><h2>Responsabilités de l’agence</h2><p className="sub">Gérez l’équipe, contrôlez les remises et suivez les écarts de votre agence.</p></div></div><div className="cards"><article className="card"><div className="cardlabel">Équipe</div><div className="value">Personnel</div><div className="hint">Créer et gérer les chargés de crédit, caissiers et tontiniers</div><a className="backlink" href="/dashboard/personnel">Gérer le personnel</a></article><article className="card"><div className="cardlabel">Opérations</div><div className="value">Ma journée</div><div className="hint">Priorités, encaissements et remises</div><a className="backlink" href="/dashboard/ma-journee">Suivre les opérations</a></article></div></section>}
- </main></div>;
+ <RoleAiAssistant role={role}/></main></div>;
 }
