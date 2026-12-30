@@ -227,6 +227,8 @@ model Client {
   email          String?
   address        String?
   occupation     String?
+  createdById    String?      @db.Uuid
+  assignedAgentId String?     @db.Uuid
   estimatedIncome Decimal?    @db.Decimal(18, 2)
   estimatedCosts  Decimal?    @db.Decimal(18, 2)
   status         ClientStatus @default(ACTIVE)
