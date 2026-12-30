@@ -481,6 +481,7 @@ model FieldCollection {
   creditId       String @db.Uuid
   amount         Decimal @db.Decimal(18, 2)
   receiptNumber  String @unique
+  idempotencyKey String @db.Uuid
   status         FieldCollectionStatus @default(COLLECTED)
   collectedAt    DateTime @default(now())
   remittanceId   String? @db.Uuid
@@ -494,6 +495,7 @@ model FieldCollection {
   corrections FieldCollectionCorrection[]
 
   @@unique([tenantId, id])
+  @@unique([tenantId, idempotencyKey])
   @@index([tenantId, agentId, collectedAt])
   @@index([tenantId, branchId, status])
   @@index([tenantId, creditId, status])
