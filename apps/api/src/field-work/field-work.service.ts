@@ -176,7 +176,7 @@ export class FieldWorkService {
         await tx.eventOutbox.create({ data: { tenantId: user.tenantId, eventType: 'field.remittance.accepted', aggregateId: remittance.id, payload: { remittanceId: remittance.id, amount: received.toString(), collectionCount: remittance.collections.length } } });
         return { remittance: updated, postedPayments: remittance.collections.length };
       }, { isolationLevel: 'Serializable' } as any);
-      return { success: true, data: result, ...(result.duplicate ? { duplicate: true } : {}) };
+      return { success: true, data: result, ...('duplicate' in result && result.duplicate ? { duplicate: true } : {}) };
     } catch (error: any) {
       if (error?.code === 'P2034') {
         const duplicate = await this.prisma.fieldRemittance.findFirst({
