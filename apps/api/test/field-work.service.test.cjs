@@ -87,3 +87,57 @@ test('une remise hors du périmètre de l’agence est refusée avant transactio
   await assert.rejects(() => service.receiveRemittance(cashier, 'remittance-2', '1000'), ForbiddenException);
   assert.equal(transactionStarted, false);
 });
+
+
+test('une remise exacte comptabilise le remboursement une seule fois avec ventilation frais-intérêts-capital', async () => {
+  const credit = {
+    id: 'credit-1', tenantId: 'tenant-1', status: 'ACTIVE',
+    outstandingBalance: decimal('100'), feesAmount: decimal('10'),
+    interestAmount: decimal('20'), principalAmount: decimal('70'),
+  };
+  const remittance = {
+    id: 'remittance-3', tenantId: 'tenant-1', branchId: 'branch-1',
+    expectedAmount: decimal('50'), status: 'SUBMITTED',
+    collections: [{ id: 'collection-3', creditId: 'credit-1', amount: decimal('50'), receiptNumber: 'COL-3' }],
+  };
+  const allocations = [];
+  const payments = [];
+  const creditUpdates = [];
+  const remittanceUpdates = [];
+  const tx = {
+    fieldRemittance: {
+      findFirst: async () => remittance,
+      update: async ({ data }) => { remittanceUpdates.push(data); return { ...remittance, ...data }; },
+    },
+    cashSession: { findFirst: async () => ({ id: 'cash-3' }) },
+    credit: {
+      findFirst: async () => credit,
+      update: async ({ data }) => { creditUpdates.push(data); return { ...credit, ...data }; },
+    },
+    paymentAllocation: {
+      aggregate: async () => ({ _sum: { feesAmount: null, interestAmount: null, principalAmount: null } }),
+      create: async ({ data }) => { allocations.push(data); return data; },
+    },
+    payment: { create: async ({ data }) => { const p = { id: 'payment-3', ...data }; payments.push(p); return p; } },
+    cashMovement: { create: async () => ({}) },
+    fieldCollection: { update: async () => ({}) },
+    auditLog: { create: async () => ({}) },
+    eventOutbox: { create: async () => ({}) },
+  };
+  const service = new FieldWorkService({
+    fieldRemittance: { findFirst: async () => remittance },
+    $transaction: async callback => callback(tx),
+  });
+  const cashier = { ...agent, sub: 'cashier-3', role: 'CASHIER' };
+  const result = await service.receiveRemittance(cashier, 'remittance-3', '50');
+
+  assert.equal(result.data.remittance.status, 'ACCEPTED');
+  assert.equal(result.data.postedPayments, 1);
+  assert.equal(payments.length, 1);
+  assert.equal(allocations.length, 1);
+  assert.equal(allocations[0].feesAmount.toString(), '10');
+  assert.equal(allocations[0].interestAmount.toString(), '20');
+  assert.equal(allocations[0].principalAmount.toString(), '20');
+  assert.equal(creditUpdates[0].outstandingBalance.toString(), '50');
+  assert.equal(remittanceUpdates[0].status, 'ACCEPTED');
+});
