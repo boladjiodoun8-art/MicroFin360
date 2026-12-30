@@ -191,3 +191,54 @@ test('conserve l’historique et le motif lors de la correction d’une collecte
   assert.equal(corrections[0].correctedById, 'manager-1');
   assert.equal(updates[0].amount.toString(), '1200');
 });
+
+
+test('annule la validation d’une remise si un crédit lié a changé avant comptabilisation', async () => {
+  const remittance = {
+    id: 'remittance-stale', tenantId: 'tenant-1', branchId: 'branch-1',
+    expectedAmount: decimal('80'), status: 'SUBMITTED',
+    collections: [
+      { id: 'collection-stale-1', creditId: 'credit-valid', amount: decimal('30'), receiptNumber: 'COL-VALID' },
+      { id: 'collection-stale-2', creditId: 'credit-changed', amount: decimal('50'), receiptNumber: 'COL-CHANGED' },
+    ],
+  };
+  let paymentWrites = 0;
+  let remittanceAccepted = false;
+  const tx = {
+    fieldRemittance: {
+      findFirst: async () => remittance,
+      update: async ({ data }) => {
+        if (data.status === 'ACCEPTED') remittanceAccepted = true;
+        return { ...remittance, ...data };
+      },
+    },
+    cashSession: { findFirst: async () => ({ id: 'cash-stale' }) },
+    credit: {
+      findFirst: async ({ where }) => where.id === 'credit-valid'
+        ? { id: 'credit-valid', outstandingBalance: decimal('100'), feesAmount: decimal('0'), interestAmount: decimal('0'), principalAmount: decimal('100') }
+        : null,
+      update: async () => ({}),
+    },
+    paymentAllocation: {
+      aggregate: async () => ({ _sum: { feesAmount: null, interestAmount: null, principalAmount: null } }),
+      create: async () => ({}),
+    },
+    payment: { create: async () => { paymentWrites++; return { id: 'payment-stale' }; } },
+    cashMovement: { create: async () => ({}) },
+    fieldCollection: { update: async () => ({}) },
+    auditLog: { create: async () => ({}) },
+    eventOutbox: { create: async () => ({}) },
+  };
+  const service = new FieldWorkService({
+    fieldRemittance: { findFirst: async () => remittance },
+    $transaction: async callback => callback(tx),
+  });
+  const cashier = { ...agent, sub: 'cashier-stale', role: 'CASHIER' };
+
+  await assert.rejects(
+    () => service.receiveRemittance(cashier, 'remittance-stale', '80'),
+    ConflictException,
+  );
+  assert.equal(remittanceAccepted, false);
+  assert.equal(paymentWrites, 1);
+});
