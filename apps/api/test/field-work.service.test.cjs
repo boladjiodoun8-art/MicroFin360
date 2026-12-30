@@ -263,7 +263,7 @@ test('une remise déjà acceptée rejouée par le même caissier ne crée aucun 
 
   const result = await service.receiveRemittance(cashier, 'remittance-replay', '75');
 
-  assert.equal(transactionStarted, true);
+  assert.equal(transactionStarted, false);
   assert.equal(result.duplicate, true);
   assert.equal(result.data.postedPayments, 2);
   assert.equal(paymentWrites, 0);
