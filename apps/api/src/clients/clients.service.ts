@@ -36,10 +36,16 @@ export class ClientsService {
       assignedAgentId = agent.id;
     }
     const clientNumber = 'CL-' + randomUUID().replace(/-/g, '').slice(0, 10).toUpperCase();
-    const client = await this.prisma.client.create({
-      data: { tenantId: user.tenantId, branchId, createdById: user.sub, assignedAgentId, clientNumber, firstName: input.firstName.trim(),
-        lastName: input.lastName.trim(), phone: input.phone?.trim(), email: input.email?.trim().toLowerCase(),
-        address: input.address?.trim(), occupation: input.occupation?.trim() }, include: { branch: true, assignedAgent: { select: { id: true, firstName: true, lastName: true } } },
+    const client = await this.prisma.$transaction(async tx => {
+      const created = await tx.client.create({
+        data: { tenantId: user.tenantId, branchId, createdById: user.sub, assignedAgentId, clientNumber, firstName: input.firstName.trim(),
+          lastName: input.lastName.trim(), phone: input.phone?.trim(), email: input.email?.trim().toLowerCase(),
+          address: input.address?.trim(), occupation: input.occupation?.trim() },
+        include: { branch: true, assignedAgent: { select: { id: true, firstName: true, lastName: true } } },
+      });
+      await tx.auditLog.create({ data: { tenantId: user.tenantId, userId: user.sub, action: 'CREATE', entityType: 'Client', entityId: created.id,
+        metadata: { clientNumber, branchId, assignedAgentId } } });
+      return created;
     });
     return { success: true, data: client };
   }
