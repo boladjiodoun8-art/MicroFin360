@@ -1,9 +1,11 @@
 'use client';
 import { FormEvent, useMemo, useState } from 'react';
+type Branch={id:string;name:string;code:string};
 type Agent={id:string;firstName:string;lastName:string;role:string;status:string;branchId?:string|null;branchAssignments?:{branch:{id:string}}[]};
 type Client={id:string;clientNumber:string;firstName:string;lastName:string;phone?:string|null;email?:string|null;occupation?:string|null;status:string;createdAt:string;branchId?:string|null;assignedAgent?:{id:string;firstName:string;lastName:string}|null};
-export default function ClientManagement({initialClients,total,agents=[],role}:{initialClients:Client[];total:number;agents?:Agent[];role:string}){
+export default function ClientManagement({initialClients,total,agents=[],branches=[],role}:{initialClients:Client[];total:number;agents?:Agent[];branches?:Branch[];role:string}){
  const [items,setItems]=useState(initialClients);const [assignmentValues,setAssignmentValues]=useState<Record<string,string>>({});
+ const [branchId,setBranchId]=useState(branches.length===1?branches[0].id:'');
  const [term,setTerm]=useState('');const [first,setFirst]=useState('');const [last,setLast]=useState('');const [phone,setPhone]=useState('');const [occupation,setOccupation]=useState('');
  const [busy,setBusy]=useState(false);const [notice,setNotice]=useState('');const [error,setError]=useState(false);
  const filtered=useMemo(()=>items.filter(c=>(c.firstName+' '+c.lastName+' '+c.clientNumber+' '+(c.phone||'')).toLowerCase().includes(term.toLowerCase())),[items,term]);
@@ -15,7 +17,7 @@ export default function ClientManagement({initialClients,total,agents=[],role}:{
  }
  async function submit(e:FormEvent){
   e.preventDefault();setBusy(true);setNotice('');setError(false);
-  try{const r=await fetch('/api/clients',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({firstName:first,lastName:last,phone:phone||undefined,occupation:occupation||undefined})});const d=await r.json();if(!r.ok)throw new Error(Array.isArray(d.message)?d.message.join(' '):d.message||'Création impossible');
+  try{const r=await fetch('/api/clients',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({firstName:first,lastName:last,phone:phone||undefined,occupation:occupation||undefined,branchId:branchId||undefined})});const d=await r.json();if(!r.ok)throw new Error(Array.isArray(d.message)?d.message.join(' '):d.message||'Création impossible');
    const client=d.data as Client;setItems(v=>[client,...v]);setFirst('');setLast('');setPhone('');setOccupation('');setNotice('Client enregistré avec succès.');
   }catch(e){setError(true);setNotice(e instanceof Error?e.message:'Une erreur est survenue.')}finally{setBusy(false)}
  }
@@ -29,6 +31,7 @@ export default function ClientManagement({initialClients,total,agents=[],role}:{
     <td><span className="livepill">{c.status==='ACTIVE'?'Actif':c.status}</span></td><td>{new Date(c.createdAt).toLocaleDateString('fr-FR')}</td></tr>)}
   </tbody></table>{!filtered.length&&<div className="empty">Aucun client correspondant. Modifiez votre recherche ou ajoutez un client.</div>}</div>
   <section className="staffcreate"><h2>Enregistrer un nouveau client</h2><p className="sub">Les informations de base pourront être complétées dans son dossier.</p><form onSubmit={submit}><div className="formgrid">
+   {canAssign&&<div className="field"><label>Agence de rattachement</label><select required={branches.length>0} value={branchId} onChange={e=>setBranchId(e.target.value)}><option value="">Sélectionner une agence</option>{branches.map(b=><option key={b.id} value={b.id}>{b.code} — {b.name}</option>)}</select></div>}
    <div className="field"><label>Prénom</label><input required minLength={1} value={first} onChange={e=>setFirst(e.target.value)}/></div>
    <div className="field"><label>Nom</label><input required minLength={1} value={last} onChange={e=>setLast(e.target.value)}/></div>
    <div className="field"><label>Téléphone</label><input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+229…"/></div>
