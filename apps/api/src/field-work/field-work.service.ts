@@ -33,9 +33,15 @@ export class FieldWorkService {
     return { success: true, data: { collections, pendingRemittances, visits, totalCollected: total.toString(), collectionCount: collections.length } };
   }
 
-  async collect(user: AuthenticatedUser, dto: { creditId: string; amount: string }): Promise<any> {
+  async collect(user: AuthenticatedUser, dto: { creditId: string; amount: string; idempotencyKey: string }): Promise<any> {
     if (!['CREDIT_AGENT', 'BRANCH_MANAGER', 'ADMIN', 'DIRECTOR'].includes(user.role)) throw new ForbiddenException('Votre rôle ne permet pas d’enregistrer une collecte terrain.');
     const amount = decimal(dto.amount);
+    if (!dto.idempotencyKey) throw new BadRequestException('Clé de sécurité de l’opération manquante.');
+    const previousOperation = await this.prisma.fieldCollection.findFirst({ where: { tenantId: user.tenantId, idempotencyKey: dto.idempotencyKey }, include: { credit: { include: { client: true } }, branch: true } });
+    if (previousOperation) {
+      if (previousOperation.agentId !== user.sub || previousOperation.creditId !== dto.creditId || !previousOperation.amount.equals(amount)) throw new ConflictException('Cette clé d’opération est déjà utilisée pour une autre collecte.');
+      return { success: true, data: previousOperation, duplicate: true };
+    }
     if (amount.lessThanOrEqualTo(0)) throw new BadRequestException('Le montant doit être supérieur à zéro.');
     try {
       const result = await this.prisma.$transaction(async tx => {
@@ -48,13 +54,18 @@ export class FieldWorkService {
         if (available.lessThan(amount)) throw new ConflictException('Le montant dépasse le solde disponible après prise en compte des collectes terrain déjà enregistrées.');
         const id = randomUUID();
         const receiptNumber = `COL-${new Date().toISOString().slice(0,10).replace(/-/g,'')}-${id.slice(0,8).toUpperCase()}`;
-        const collection = await tx.fieldCollection.create({ data: { id, tenantId: user.tenantId, branchId: credit.branchId, agentId: user.sub, creditId: credit.id, amount, receiptNumber }, include: { credit: { include: { client: true } }, branch: true } });
+        const collection = await tx.fieldCollection.create({ data: { id, tenantId: user.tenantId, branchId: credit.branchId, agentId: user.sub, creditId: credit.id, amount, receiptNumber, idempotencyKey: dto.idempotencyKey }, include: { credit: { include: { client: true } }, branch: true } });
         await tx.auditLog.create({ data: { tenantId: user.tenantId, userId: user.sub, action: 'CREATE', entityType: 'FieldCollection', entityId: collection.id, metadata: { amount: amount.toString(), creditId: credit.id, receiptNumber } } });
         await tx.eventOutbox.create({ data: { tenantId: user.tenantId, eventType: 'field.collection.recorded', aggregateId: collection.id, payload: { collectionId: collection.id, creditId: credit.id, branchId: credit.branchId, amount: amount.toString() } } });
         return collection;
       }, { isolationLevel: 'Serializable' } as any);
       return { success: true, data: result };
     } catch (error: any) {
+      if (error?.code === 'P2002') {
+        const duplicate = await this.prisma.fieldCollection.findFirst({ where: { tenantId: user.tenantId, idempotencyKey: dto.idempotencyKey }, include: { credit: { include: { client: true } }, branch: true } });
+        if (duplicate && duplicate.agentId === user.sub && duplicate.creditId === dto.creditId && duplicate.amount.equals(amount)) return { success: true, data: duplicate, duplicate: true };
+        throw new ConflictException('Cette clé d’opération a déjà été utilisée. Vérifiez l’historique avant de réessayer.');
+      }
       if (error?.code === 'P2034') throw new ConflictException('Une autre opération a modifié ce crédit. Actualisez puis réessayez.');
       throw error;
     }
