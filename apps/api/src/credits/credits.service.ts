@@ -47,7 +47,7 @@ export class CreditsService {
       assignedAgentId = agent.id;
     }
     const [client, product, branch] = await Promise.all([
-      this.prisma.client.findFirst({ where: { id: dto.clientId, tenantId, status: 'ACTIVE', ...this.branchScope(user) }, select: { id: true, branchId: true } }),
+      this.prisma.client.findFirst({ where: { id: dto.clientId, tenantId, status: 'ACTIVE', ...this.branchScope(user), ...(user.role === 'CREDIT_AGENT' ? { OR: [{ assignedAgentId: user.sub }, { createdById: user.sub }] } : {}) }, select: { id: true, branchId: true } }),
       this.prisma.creditProduct.findFirst({ where: { id: dto.creditProductId, tenantId, isActive: true } }),
       branchId ? this.prisma.branch.findFirst({ where: { id: branchId, tenantId, isActive: true }, select: { id: true } }) : Promise.resolve(null),
     ]);
