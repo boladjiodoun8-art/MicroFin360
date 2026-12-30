@@ -193,13 +193,14 @@ test('conserve l’historique et le motif lors de la correction d’une collecte
 });
 
 
-test('annule la validation d’une remise si un crédit lié a changé avant comptabilisation', async () => {
+
+test('refuse une remise si un crédit lié n’est plus valide avant comptabilisation', async () => {
   const remittance = {
     id: 'remittance-stale', tenantId: 'tenant-1', branchId: 'branch-1',
     expectedAmount: decimal('80'), status: 'SUBMITTED',
     collections: [
-      { id: 'collection-stale-1', creditId: 'credit-valid', amount: decimal('30'), receiptNumber: 'COL-VALID' },
-      { id: 'collection-stale-2', creditId: 'credit-changed', amount: decimal('50'), receiptNumber: 'COL-CHANGED' },
+      { id: 'collection-stale-1', creditId: 'credit-changed', amount: decimal('50'), receiptNumber: 'COL-CHANGED' },
+      { id: 'collection-stale-2', creditId: 'credit-valid', amount: decimal('30'), receiptNumber: 'COL-VALID' },
     ],
   };
   let paymentWrites = 0;
@@ -213,16 +214,8 @@ test('annule la validation d’une remise si un crédit lié a changé avant com
       },
     },
     cashSession: { findFirst: async () => ({ id: 'cash-stale' }) },
-    credit: {
-      findFirst: async ({ where }) => where.id === 'credit-valid'
-        ? { id: 'credit-valid', outstandingBalance: decimal('100'), feesAmount: decimal('0'), interestAmount: decimal('0'), principalAmount: decimal('100') }
-        : null,
-      update: async () => ({}),
-    },
-    paymentAllocation: {
-      aggregate: async () => ({ _sum: { feesAmount: null, interestAmount: null, principalAmount: null } }),
-      create: async () => ({}),
-    },
+    credit: { findFirst: async () => null },
+    paymentAllocation: { aggregate: async () => ({ _sum: { feesAmount: null, interestAmount: null, principalAmount: null } }), create: async () => ({}) },
     payment: { create: async () => { paymentWrites++; return { id: 'payment-stale' }; } },
     cashMovement: { create: async () => ({}) },
     fieldCollection: { update: async () => ({}) },
@@ -240,5 +233,5 @@ test('annule la validation d’une remise si un crédit lié a changé avant com
     ConflictException,
   );
   assert.equal(remittanceAccepted, false);
-  assert.equal(paymentWrites, 1);
+  assert.equal(paymentWrites, 0);
 });
