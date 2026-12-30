@@ -16,6 +16,13 @@ export class CreditsService {
     return { branchId: { in: allowed.length ? allowed : ['__NO_BRANCH__'] } };
   }
 
+  private creditScope(user: AuthenticatedUser): Record<string, unknown> {
+    const branch = this.branchScope(user);
+    return user.role === 'CREDIT_AGENT'
+      ? { ...branch, OR: [{ assignedAgentId: user.sub }, { createdById: user.sub }] }
+      : branch;
+  }
+
   async create(user: AuthenticatedUser, dto: CreateCreditDto): Promise<any> {
     const tenantId = user.tenantId;
     const allowedBranchIds = [...new Set([...(user.branchIds ?? []), ...(user.branchId ? [user.branchId] : [])])];
@@ -27,6 +34,17 @@ export class CreditsService {
       throw new ForbiddenException('Aucune agence n’est associée à votre compte.');
     }
     const branchId = MANAGERS.includes(user.role) ? requestedBranchId : (requestedBranchId ?? user.branchId ?? allowedBranchIds[0]);
+    let assignedAgentId: string | null = user.role === 'CREDIT_AGENT' ? user.sub : null;
+    if (dto.assignedAgentId) {
+      if (!MANAGERS.includes(user.role)) throw new ForbiddenException('Seul un responsable institutionnel peut affecter un crédit à un autre chargé de crédit.');
+      const agent = await this.prisma.user.findFirst({
+        where: { id: dto.assignedAgentId, tenantId, role: 'CREDIT_AGENT', status: 'ACTIVE',
+          OR: [{ branchId: branchId ?? undefined }, { branchAssignments: { some: { branchId: branchId ?? undefined } } }] },
+        select: { id: true },
+      });
+      if (!agent || !branchId) throw new BadRequestException('Le chargé de crédit doit être actif et affecté à la même agence que le dossier.');
+      assignedAgentId = agent.id;
+    }
     const [client, product, branch] = await Promise.all([
       this.prisma.client.findFirst({ where: { id: dto.clientId, tenantId, status: 'ACTIVE', ...this.branchScope(user) }, select: { id: true, branchId: true } }),
       this.prisma.creditProduct.findFirst({ where: { id: dto.creditProductId, tenantId, isActive: true } }),
@@ -44,7 +62,7 @@ export class CreditsService {
     const creditNumber = `CR-${randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase()}`;
     const credit = await this.prisma.$transaction(async tx => {
       const created = await tx.credit.create({ data: {
-        tenantId, branchId: branchId ?? client.branchId, clientId: client.id, creditProductId: product.id, createdById: user.sub,
+        tenantId, branchId: branchId ?? client.branchId, clientId: client.id, creditProductId: product.id, createdById: user.sub, assignedAgentId,
         creditNumber, principalAmount: dto.principalAmount, interestAmount: 0, feesAmount: 0,
         totalDue: dto.principalAmount, outstandingBalance: dto.principalAmount,
       }, include: { client: true, creditProduct: true, branch: true } });
@@ -61,7 +79,7 @@ export class CreditsService {
     if (!MANAGERS.includes(user.role) && !(user.branchIds?.length || user.branchId)) return { success: true, data: [], meta: { page: Math.max(1, page), limit: Math.min(100, Math.max(1, limit)), total: 0, pages: 0 } };
     const safePage = Math.max(1, page);
     const safeLimit = Math.min(100, Math.max(1, limit));
-    const where = { tenantId: user.tenantId, ...this.branchScope(user), ...(status ? { status: status as any } : {}) };
+    const where = { tenantId: user.tenantId, ...this.creditScope(user), ...(status ? { status: status as any } : {}) };
     const [data, total] = await this.prisma.$transaction([
       this.prisma.credit.findMany({ where, include: { client: true, creditProduct: true, branch: true }, orderBy: { createdAt: 'desc' }, skip: (safePage - 1) * safeLimit, take: safeLimit }),
       this.prisma.credit.count({ where }),
@@ -71,14 +89,40 @@ export class CreditsService {
 
   async getOne(user: AuthenticatedUser, id: string): Promise<any> {
     if (!MANAGERS.includes(user.role) && !(user.branchIds?.length || user.branchId)) throw new NotFoundException('Dossier de crédit introuvable.');
-    const credit = await this.prisma.credit.findFirst({ where: { id, tenantId: user.tenantId, ...this.branchScope(user) },
+    const credit = await this.prisma.credit.findFirst({ where: { id, tenantId: user.tenantId, ...this.creditScope(user) },
       include: { client: true, creditProduct: true, branch: true, installments: { orderBy: { sequence: 'asc' } }, payments: { orderBy: { receivedAt: 'desc' } } } });
     if (!credit) throw new NotFoundException('Dossier de crédit introuvable.');
     return { success: true, data: credit };
   }
 
+  async assignAgent(user: AuthenticatedUser, id: string, assignedAgentId: string | null): Promise<any> {
+    if (!['ADMIN', 'DIRECTOR', 'BRANCH_MANAGER'].includes(user.role)) {
+      throw new ForbiddenException('Seul un responsable peut affecter un dossier à un chargé de crédit.');
+    }
+    const credit = await this.prisma.credit.findFirst({
+      where: { id, tenantId: user.tenantId, ...this.branchScope(user) },
+      select: { id: true, branchId: true, assignedAgentId: true },
+    });
+    if (!credit) throw new NotFoundException('Dossier de crédit introuvable dans votre périmètre.');
+    if (!credit.branchId) throw new BadRequestException('Le dossier doit être rattaché à une agence avant affectation.');
+    if (assignedAgentId) {
+      const agent = await this.prisma.user.findFirst({
+        where: { id: assignedAgentId, tenantId: user.tenantId, role: 'CREDIT_AGENT', status: 'ACTIVE',
+          OR: [{ branchId: credit.branchId }, { branchAssignments: { some: { branchId: credit.branchId } } }] },
+        select: { id: true },
+      });
+      if (!agent) throw new BadRequestException('Le chargé de crédit doit être actif et affecté à cette agence.');
+    }
+    return this.prisma.$transaction(async tx => {
+      const updated = await tx.credit.update({ where: { id: credit.id }, data: { assignedAgentId }, include: { client: true, creditProduct: true, branch: true } });
+      await tx.auditLog.create({ data: { tenantId: user.tenantId, userId: user.sub, action: 'UPDATE', entityType: 'Credit', entityId: id,
+        metadata: { assignmentChanged: true, previousAssignedAgentId: credit.assignedAgentId, assignedAgentId } } });
+      return { success: true, data: updated };
+    });
+  }
+
   async transition(user: AuthenticatedUser, id: string, action: 'submit' | 'analyze' | 'approve' | 'refuse' | 'cancel', reason?: string): Promise<any> {
-    const current = await this.prisma.credit.findFirst({ where: { id, tenantId: user.tenantId, ...this.branchScope(user) } });
+    const current = await this.prisma.credit.findFirst({ where: { id, tenantId: user.tenantId, ...this.creditScope(user) } });
     if (!current) throw new NotFoundException('Dossier de crédit introuvable.');
     let next: any;
     let auditAction: any = 'UPDATE';
