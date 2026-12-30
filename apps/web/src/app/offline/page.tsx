@@ -6,7 +6,7 @@ export default function OfflinePage() {
         <h1 style={{ fontSize: 28, margin: '16px 0 8px' }}>Connexion indisponible</h1>
         <p style={{ lineHeight: 1.65, color: '#526273' }}>La connexion Internet est interrompue. Les écrans déjà chargés restent accessibles, mais les opérations qui nécessitent le serveur ne sont pas encore confirmées.</p>
         <p style={{ lineHeight: 1.65, color: '#526273' }}>Ne répétez pas une opération financière si son statut est incertain. Rétablissez la connexion puis vérifiez son état.</p>
-        <button onClick={() => window.location.reload()} style={{ marginTop: 12, border: 0, borderRadius: 10, padding: '12px 18px', background: '#102B46', color: '#fff', fontWeight: 700 }}>Réessayer</button>
+        <a href="/dashboard" style={{ display: 'inline-block', marginTop: 12, borderRadius: 10, padding: '12px 18px', background: '#102B46', color: '#fff', fontWeight: 700, textDecoration: 'none' }}>Réessayer</a>
       </section>
     </main>
   );
