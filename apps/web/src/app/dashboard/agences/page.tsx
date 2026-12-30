@@ -12,6 +12,7 @@ export default async function AgenciesPage() {
   if (!meResponse.ok) redirect('/');
   const me = await meResponse.json();
   const role = me.data?.role;
+  if (!['ADMIN', 'DIRECTOR', 'BRANCH_MANAGER'].includes(role)) redirect('/dashboard');
   const response = await fetch(`${base()}/api/v1/branches`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
   if (!response.ok) return <main className="main"><h1 className="heading">Agences</h1><div className="notice">Impossible de charger les agences pour le moment.</div></main>;
   const branches = await response.json() as Branch[];
