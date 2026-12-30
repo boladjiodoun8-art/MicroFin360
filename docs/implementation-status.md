@@ -1,38 +1,49 @@
-# État de l'implémentation
+# État de l'implémentation — GESTmFin360
 
-Dernière mise à jour : 2026-12-29
+Dernière mise à jour : 2026-12-30
 
-## Réalisé dans cette branche
-- Monorepo pnpm, API NestJS, PostgreSQL/Redis via Docker Compose et package Prisma.
-- Endpoints de santé API et de disponibilité de la base.
-- Modèle de données initial : institutions, utilisateurs, agences, clients, produits de crédit, crédits, échéances, paiements, audit, notifications et outbox.
-- Inscription d'une institution avec création atomique de son premier compte ADMIN.
-- Connexion par e-mail/mot de passe avec hachage bcrypt et jeton JWT d'accès de 15 minutes.
-- Route protégée de consultation du compte connecté.
-- API clients : création, liste paginée/recherche et consultation individuelle.
-- API agences : création, liste, consultation, modification et désactivation contrôlée ; accès réservé aux ADMIN/DIRECTOR.
-- API utilisateurs : création avec mot de passe haché, liste, consultation, modification du rôle/statut/agence ; accès réservé aux ADMIN.
-- API produits de crédit : création, liste, consultation et modification des paramètres (montants, taux annuel, durées, fréquence et méthode de calcul) ; désactivation contrôlée si des dossiers sont en cours.
-- Première API de dossiers de crédit : création en brouillon, liste paginée, consultation avec échéancier/paiements, soumission, mise en analyse, approbation, refus et annulation motivée.
-- Première interface Next.js responsive : connexion et inscription d'une institution via cookie HttpOnly, tableau de bord et liste des dossiers récents.
-- CI étendue : validation Prisma, build API et build frontend ; vérification de la séparation du créateur de dossier et de l'approbateur lorsqu'un créateur est renseigné.
-- Validation métier des plages de montants et de durées ; codes produits uniques par institution.
-- Contrôle de rôles centralisé et exclusion du rôle SUPER_ADMIN des créations/modifications faites par une institution.
-- Cloisonnement des clients par agence pour les profils non ADMIN/DIRECTOR ; le tenant et le rôle sont issus du compte vérifié en base.
-- Le tenant des opérations clients provient du JWT vérifié ; le tenant envoyé par le navigateur n'est pas utilisé comme autorité.
-- Chaque requête protégée revérifie en base que l'utilisateur et son institution sont toujours actifs ; la désactivation prend donc effet même avant l'expiration du JWT.
-- Validation globale des DTO avec rejet des propriétés non autorisées.
+## Socle technique et déploiement vérifiés
 
-## À construire ensuite
-- Gestion des sessions longues, refresh tokens rotatifs et révocation.
-- Tests automatisés unitaires, API et surtout tests d'isolation entre tenants A/B.
-- Migrations Prisma vérifiées et contraintes relationnelles composites pour renforcer l'intégrité inter-tenant.
-- Permissions/RBAC avancées et tests automatisés d'isolation tenant/agence.
-- Moteur de calcul financier formalisé par produit, génération d'échéanciers, décaissement, remboursements, caisse et recouvrement.
-- Compléter le frontend Next.js/PWA (écrans métiers et UX), worker BullMQ, stockage objet, notifications et facturation SaaS.
-- Monitoring, sauvegardes, restauration, audit de sécurité et déploiement.
+- Monorepo pnpm avec API NestJS, interface Next.js et schéma Prisma/PostgreSQL.
+- Validation CI du schéma Prisma, compilation API, compilation web et construction du conteneur API.
+- API déployée sur Railway ; endpoint `/api/v1/health/ready` vérifié publiquement en HTTP 200 avec PostgreSQL connecté.
+- Migrations Prisma appliquées et contrôlées sur la base connectée.
+- Portail Vercel : l'accès de l'intégration de déploiement est actuellement refusé (403) ; la dernière version web en ligne n'est donc pas certifiée par ce contrôle.
+- PR de livraison encore en brouillon ; ne pas fusionner ni déclarer la livraison finale avant les validations web et métier restantes.
 
-## Limites et sécurité
-L'authentification, les contrôles de rôles et le filtrage tenant/agence sur l'API clients constituent une première tranche, pas une certification de sécurité. Le périmètre agence doit encore être étendu et testé sur tous les futurs modules ; les permissions métier fines et la séparation complète des fonctions restent à appliquer. Le jeton d'accès n'est pas accompagné d'un mécanisme de renouvellement/révocation.
+## Fonctionnalités implémentées dans le dépôt
 
-**Ne pas utiliser ce logiciel avec des données personnelles réelles ni pour exécuter des transactions financières à ce stade.** Les migrations, le build, les tests multi-tenant et les contrôles de sécurité doivent être validés avant un pilote réel.
+- Inscription et connexion d'une institution, comptes et rôles séparés.
+- Administration plateforme `SUPER_ADMIN` avec libellé visible « ADMIN GESTmFin360 » ; administration institutionnelle séparée.
+- Gestion des institutions, agences, collaborateurs, invitations et affectations à une ou plusieurs agences.
+- Gestion des clients, recherche, périmètres par institution/agence et affectation à un chargé de crédit.
+- Gestion des produits et dossiers de crédit : création, analyse, décision et suivi des statuts.
+- Gestion de caisse, sessions de caisse, mouvements, décaissements autorisés et remboursements.
+- Calculs monétaires côté serveur avec Decimal, remboursements partiels et allocation validée : frais, intérêts, puis capital.
+- Parcours « Ma journée » : visites/échéances, collectes terrain, reçus, bordereaux de remise, réception caisse et suivi des écarts.
+- Une remise dont le montant diffère du bordereau est mise en litige ; aucun remboursement n'est comptabilisé tant que l'écart n'est pas résolu.
+- Corrections de collecte avec motif et historique conservé.
+- Idempotence des collectes et de la réception des remises pour limiter les doubles écritures lors des reprises réseau.
+- Premier socle PWA/offline : page de repli, bannière hors connexion, stockage local chiffré des collectes terrain en attente et synchronisation au retour du réseau.
+- L'interface précise qu'une collecte hors ligne reste provisoire jusqu'à confirmation serveur.
+
+## Limites fonctionnelles à traiter avant une exploitation complète
+
+- Le mode hors ligne ne couvre pas encore toutes les fonctions ni un instantané complet des données de travail par rôle. Les opérations de caisse, corrections, décaissements et validations restent en ligne.
+- Les collectes hors ligne sont stockées localement par utilisateur/institution ; il reste à renforcer les tests de changement d'utilisateur, perte de clé, conflit, reprise et synchronisation répétée.
+- Les échéanciers et conventions de calcul doivent être formalisés par produit et validés avec chaque institution avant usage financier réel.
+- Le rôle TONTINIER est défini, mais le module métier tontine (cycles, cotisations, retards, sorties, règles de répartition) n'est pas encore construit ; ces règles nécessitent validation métier.
+- Les exports Excel complets et vérifiés ne sont pas encore livrés.
+- L'assistant IA par rôle doit encore être testé en conditions réelles avec preuve stricte du cloisonnement des données.
+- Les tests automatisés unitaires, API, parcours de bout en bout, isolation tenant A/B, isolation agence, rôles, idempotence, concurrence et synchronisation offline restent insuffisants.
+- Les sessions longues, refresh tokens rotatifs, révocation et gestion avancée des appareils restent à implémenter.
+- Sauvegarde/restauration testée, monitoring, alertes, procédure de rollback, audit de sécurité et pilote métier restent à valider.
+- Le déploiement web Vercel et la navigation réelle sur le portail doivent être vérifiés dès que l'accès au projet est rétabli.
+
+## Sécurité et conditions d'utilisation
+
+L'API applique des contrôles d'authentification, de rôles et de périmètre tenant/agence sur les routes implémentées. Les contraintes relationnelles composites renforcent l'isolation. Ces éléments ne constituent pas une certification de sécurité et ne remplacent pas les tests négatifs et l'audit.
+
+Le chiffrement IndexedDB protège les données locales au repos, mais ne protège pas contre un script malveillant exécuté dans la même origine. Les données financières en attente ne sont jamais considérées comme comptabilisées avant validation du serveur.
+
+**Ne pas utiliser le logiciel pour des transactions réelles ni y charger des données personnelles sensibles avant la validation des parcours financiers, des tests de sécurité multi-tenant/agence, de la sauvegarde/restauration, du déploiement web et d'un pilote contrôlé avec données fictives.**
