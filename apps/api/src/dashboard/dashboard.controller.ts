@@ -16,4 +16,10 @@ export class DashboardController {
   summary(@CurrentUser() user: AuthenticatedUser) {
     return this.dashboard.summary(user);
   }
+
+  // Export reuses the exact same tenant and branch-scoped dataset as the dashboard.
+  @Get('export')
+  export(@CurrentUser() user: AuthenticatedUser) {
+    return this.dashboard.summary(user);
+  }
 }
