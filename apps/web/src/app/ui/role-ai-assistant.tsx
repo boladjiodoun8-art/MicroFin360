@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 type Message = { role: 'user' | 'assistant'; content: string };
 const prompts: Record<string, string[]> = {
+  SUPER_ADMIN: ['Fais le point sur la situation globale de GESTmFin360.', 'Quelles institutions nécessitent un suivi ?', 'Aide-moi à organiser le contrôle de la plateforme.'],
   ADMIN: ['Fais le point sur les indicateurs de mon institution.', 'Quelles sont les priorités à traiter aujourd’hui ?', 'Aide-moi à organiser le suivi des agences.'],
   DIRECTOR: ['Fais le point sur les indicateurs de l’institution.', 'Quelles sont les urgences à suivre aujourd’hui ?', 'Comment améliorer le suivi des agences ?'],
   BRANCH_MANAGER: ['Quelles sont les priorités de mon agence aujourd’hui ?', 'Aide-moi à contrôler les remises des agents.', 'Comment organiser le travail de mon équipe ?'],
@@ -10,7 +11,7 @@ const prompts: Record<string, string[]> = {
   CASHIER: ['Quelles remises dois-je contrôler ?', 'Aide-moi à vérifier les écarts de caisse.', 'Quelles vérifications faire avant la clôture ?'],
   TONTINIER: ['Quelles fonctionnalités sont disponibles pour mon poste ?', 'Quelles informations dois-je préparer pour le module tontine ?'],
 };
-const roleLabels: Record<string, string> = { ADMIN: 'Administrateur institution', DIRECTOR: 'Directeur général', BRANCH_MANAGER: 'Chef d’agence', CREDIT_AGENT: 'Chargé de crédit', CASHIER: 'Caissier', TONTINIER: 'Tontinier' };
+const roleLabels: Record<string, string> = { SUPER_ADMIN: 'ADMIN GESTmFin360', ADMIN: 'Administrateur institution', DIRECTOR: 'Directeur général', BRANCH_MANAGER: 'Chef d’agence', CREDIT_AGENT: 'Chargé de crédit', CASHIER: 'Caissier', TONTINIER: 'Tontinier' };
 
 export default function RoleAiAssistant({ role }: { role: string }) {
   const [messages, setMessages] = useState<Message[]>([]);
