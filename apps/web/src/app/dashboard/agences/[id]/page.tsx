@@ -14,7 +14,7 @@ export default async function AgencyDetail({params}:{params:Promise<{id:string}>
   fetch(`${base()}/api/v1/branches`,{headers,cache:'no-store'})
  ]);
  if(!meRes.ok)redirect('/');if(!branchRes.ok)notFound();
- const me=await meRes.json();const role=me.data?.role;const branch=await branchRes.json() as Branch;
+ const me=await meRes.json();const role=me.data?.role;if(!['ADMIN','DIRECTOR','BRANCH_MANAGER'].includes(role))redirect('/dashboard');const branch=await branchRes.json() as Branch;
  const users=usersRes.ok?await usersRes.json() as Staff[]:[];const branches=branchesRes.ok?await branchesRes.json() as Branch[]:[];
  const staff=users.filter(u=>u.branchId===id||u.branchAssignments?.some(a=>a.branch.id===id));
  const canManage=['ADMIN','DIRECTOR','BRANCH_MANAGER'].includes(role);
