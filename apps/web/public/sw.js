@@ -13,7 +13,7 @@ self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/auth/') || url.pathname.startsWith('/login') || url.pathname.startsWith('/logout') || url.pathname.startsWith('/dashboard')) return;
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/auth/') || url.pathname.startsWith('/login') || url.pathname.startsWith('/logout')) return;
   if (url.pathname.startsWith('/_next/static/')) {
     event.respondWith(caches.open(VERSION).then(async (cache) => {
       const cached = await cache.match(request);
