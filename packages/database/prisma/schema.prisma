@@ -158,6 +158,8 @@ model User {
   auditLogs AuditLog[]
   createdCredits Credit[] @relation("CreditCreator")
   assignedCredits Credit[] @relation("CreditAssignee")
+  createdClients Client[] @relation("ClientCreator")
+  assignedClients Client[] @relation("ClientAssignee")
   cashSessions CashSession[]
   fieldCollections FieldCollection[]
   fieldCollectionCorrections FieldCollectionCorrection[]
@@ -234,10 +236,14 @@ model Client {
 
   tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   branch  Branch? @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
+  createdBy User? @relation("ClientCreator", fields: [tenantId, createdById], references: [tenantId, id], onDelete: Restrict)
+  assignedAgent User? @relation("ClientAssignee", fields: [tenantId, assignedAgentId], references: [tenantId, id], onDelete: Restrict)
   credits Credit[]
 
   @@unique([tenantId, clientNumber])
   @@index([tenantId, lastName, firstName])
+  @@index([tenantId, assignedAgentId, status])
+  @@index([tenantId, createdById])
   @@index([tenantId, phone])
   @@index([branchId, status])
   @@unique([tenantId, id])
