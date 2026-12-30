@@ -119,10 +119,22 @@ export class FieldWorkService {
     if (!['CASHIER', 'ADMIN', 'DIRECTOR'].includes(user.role)) throw new ForbiddenException('Votre rôle ne permet pas de réceptionner une remise.');
     const received = decimal(receivedValue);
     if (received.lessThan(0)) throw new BadRequestException('Le montant reçu ne peut pas être négatif.');
+    const current = await this.prisma.fieldRemittance.findFirst({
+      where: { id, tenantId: user.tenantId },
+      include: { collections: { include: { credit: true } } },
+    });
+    if (!current) throw new NotFoundException('Bordereau de remise introuvable.');
+    if (!this.canAccessBranch(user, current.branchId)) throw new ForbiddenException('Cette remise ne relève pas de votre agence.');
+    if (current.status !== 'SUBMITTED') {
+      if (['ACCEPTED', 'DISPUTED'].includes(current.status) && current.cashierId === user.sub && current.receivedAmount?.equals(received)) {
+        return { success: true, data: { remittance: current, postedPayments: current.status === 'ACCEPTED' ? current.collections.length : 0 }, duplicate: true };
+      }
+      throw new ConflictException('Cette remise a déjà été traitée ou modifiée. Actualisez son statut avant toute nouvelle action.');
+    }
     try {
       const result = await this.prisma.$transaction(async tx => {
         const remittance = await tx.fieldRemittance.findFirst({ where: { id, tenantId: user.tenantId, status: 'SUBMITTED' }, include: { collections: { include: { credit: true } } } });
-        if (!remittance) throw new NotFoundException('Bordereau de remise en attente introuvable.');
+        if (!remittance) throw new ConflictException('Cette remise vient d’être traitée par une autre opération. Actualisez son statut.');
         if (!this.canAccessBranch(user, remittance.branchId)) throw new ForbiddenException('Cette remise ne relève pas de votre agence.');
         const session = await tx.cashSession.findFirst({ where: { tenantId: user.tenantId, branchId: remittance.branchId, cashierId: user.sub, status: 'OPEN' } });
         if (!session) throw new ConflictException('Ouvrez d’abord votre caisse dans cette agence pour réceptionner les espèces.');
@@ -160,7 +172,16 @@ export class FieldWorkService {
       }, { isolationLevel: 'Serializable' } as any);
       return { success: true, data: result };
     } catch (error: any) {
-      if (error?.code === 'P2034') throw new ConflictException('Opération simultanée détectée. Actualisez puis réessayez.');
+      if (error?.code === 'P2034') {
+        const duplicate = await this.prisma.fieldRemittance.findFirst({
+          where: { id, tenantId: user.tenantId },
+          include: { collections: true },
+        });
+        if (duplicate && ['ACCEPTED', 'DISPUTED'].includes(duplicate.status) && duplicate.cashierId === user.sub && duplicate.receivedAmount?.equals(received)) {
+          return { success: true, data: { remittance: duplicate, postedPayments: duplicate.status === 'ACCEPTED' ? duplicate.collections.length : 0 }, duplicate: true };
+        }
+        throw new ConflictException('Opération simultanée détectée. Actualisez puis vérifiez le statut de la remise avant de réessayer.');
+      }
       throw error;
     }
   }
