@@ -188,3 +188,6 @@ tbody tr:hover{background:#f8fbfd}
 .ai-disclaimer{font-size:10px;color:var(--muted);margin:9px 2px 0}
 .ai-error{margin:0 0 12px}
 @media(max-width:600px){.ai-assistant{padding:14px}.ai-profile{align-items:flex-start;flex-wrap:wrap}.ai-secure{margin-left:45px}.ai-compose{align-items:stretch}.ai-compose button{padding:10px}.ai-message{max-width:98%}}
+
+.credit-assignment{display:flex;align-items:center;gap:6px;min-width:210px}.credit-assignment select{max-width:150px;min-width:105px;border:1px solid var(--mf-border);border-radius:7px;padding:7px 8px;background:#fff;color:var(--mf-text);font:11px 'DM Sans',sans-serif}.credit-assignment .actionbtn{margin:0}
+@media(max-width:680px){.credit-assignment{min-width:190px;flex-wrap:wrap}.credit-assignment select{max-width:100%}}
