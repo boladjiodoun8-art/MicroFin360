@@ -87,7 +87,7 @@ export class ClientsService {
     if (!manager && !allowed.length) throw new NotFoundException('Client introuvable.');
     const branchScope = manager ? {} : { branchId: { in: allowed } };
     const client = await this.prisma.client.findFirst({
-      where: { id, tenantId: user.tenantId, ...branchScope, ...(user.role === 'CREDIT_AGENT' ? { OR: [{ assignedAgentId: user.sub }, { createdById: user.sub }, { credits: { some: { OR: [{ assignedAgentId: user.sub }, { createdById: user.sub }] } } }] } : {}), status: { not: 'ARCHIVED' } },
+      where: { id, tenantId: user.tenantId, ...branchScope, ...(user.role === 'CREDIT_AGENT' ? { OR: [{ assignedAgentId: user.sub }, { credits: { some: { assignedAgentId: user.sub } } }] } : {}), status: { not: 'ARCHIVED' } },
       include: { branch: true, assignedAgent: { select: { id: true, firstName: true, lastName: true } } },
     });
     if (!client) throw new NotFoundException('Client introuvable.');
