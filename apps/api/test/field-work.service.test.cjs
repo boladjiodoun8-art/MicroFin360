@@ -235,3 +235,37 @@ test('refuse une remise si un crédit lié n’est plus valide avant comptabilis
   assert.equal(remittanceAccepted, false);
   assert.equal(paymentWrites, 0);
 });
+
+test('une remise déjà acceptée rejouée par le même caissier ne crée aucun doublon', async () => {
+  const accepted = {
+    id: 'remittance-replay', tenantId: 'tenant-1', branchId: 'branch-1',
+    status: 'ACCEPTED', cashierId: 'cashier-replay',
+    expectedAmount: decimal('75'), receivedAmount: decimal('75'),
+    collections: [
+      { id: 'collection-replay-1', amount: decimal('50') },
+      { id: 'collection-replay-2', amount: decimal('25') },
+    ],
+  };
+  let transactionStarted = false;
+  let paymentWrites = 0;
+  let cashMovementWrites = 0;
+  const tx = {
+    fieldRemittance: { findFirst: async () => accepted },
+    cashSession: { findFirst: async () => { throw new Error('Une remise déjà acceptée ne doit pas rouvrir la caisse.'); } },
+    payment: { create: async () => { paymentWrites++; } },
+    cashMovement: { create: async () => { cashMovementWrites++; } },
+  };
+  const service = new FieldWorkService({
+    fieldRemittance: { findFirst: async () => accepted },
+    $transaction: async callback => { transactionStarted = true; return callback(tx); },
+  });
+  const cashier = { ...agent, sub: 'cashier-replay', role: 'CASHIER' };
+
+  const result = await service.receiveRemittance(cashier, 'remittance-replay', '75');
+
+  assert.equal(transactionStarted, true);
+  assert.equal(result.duplicate, true);
+  assert.equal(result.data.postedPayments, 2);
+  assert.equal(paymentWrites, 0);
+  assert.equal(cashMovementWrites, 0);
+});
