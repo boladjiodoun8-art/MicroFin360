@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import LogoutButton from '../ui/logout-button';
 import InstitutionStatusControl from '../ui/platform-institution-status';
 import PlatformInvitationForm from '../ui/platform-invitation-form';
+import RoleAiAssistant from '../ui/role-ai-assistant';
 
 type Person = { id: string; firstName: string; lastName: string; email: string; role: string; status: string };
 type Branch = { id: string; code: string; name: string; address?: string | null; isActive: boolean; personnel: Person[] };
@@ -95,6 +96,7 @@ export default async function PlatformHome({ searchParams }: PageProps) {
         </div>}
       </section>
       <p className="sub" style={{marginTop:24}}>La console propriétaire présente l’organisation et les effectifs. Les opérations et données financières restent cloisonnées dans chaque institution.</p>
+      <RoleAiAssistant role='SUPER_ADMIN'/>
     </main>
   </div>;
 }
