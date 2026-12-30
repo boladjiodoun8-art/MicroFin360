@@ -157,6 +157,7 @@ model User {
   invitations UserInvitation[]
   auditLogs AuditLog[]
   createdCredits Credit[] @relation("CreditCreator")
+  assignedCredits Credit[] @relation("CreditAssignee")
   cashSessions CashSession[]
   fieldCollections FieldCollection[]
   fieldCollectionCorrections FieldCollectionCorrection[]
@@ -275,6 +276,7 @@ model Credit {
   creditProductId   String       @db.Uuid
   creditNumber      String
   createdById       String?      @db.Uuid
+  assignedAgentId   String?      @db.Uuid
   status            CreditStatus @default(DRAFT)
   principalAmount   Decimal      @db.Decimal(18, 2)
   interestAmount    Decimal      @default(0) @db.Decimal(18, 2)
@@ -293,12 +295,14 @@ model Credit {
   client       Client       @relation(fields: [tenantId, clientId], references: [tenantId, id], onDelete: Restrict)
   creditProduct CreditProduct @relation(fields: [tenantId, creditProductId], references: [tenantId, id], onDelete: Restrict)
   createdBy User? @relation("CreditCreator", fields: [tenantId, createdById], references: [tenantId, id], onDelete: Restrict)
+  assignedAgent User? @relation("CreditAssignee", fields: [tenantId, assignedAgentId], references: [tenantId, id], onDelete: Restrict)
   installments Installment[]
   payments     Payment[]
   fieldCollections FieldCollection[]
 
   @@unique([tenantId, creditNumber])
   @@index([tenantId, status, createdAt])
+  @@index([tenantId, assignedAgentId, status])
   @@index([clientId, status])
   @@unique([tenantId, id])
 }
