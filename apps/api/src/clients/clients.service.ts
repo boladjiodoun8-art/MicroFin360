@@ -52,7 +52,7 @@ export class ClientsService {
     const safePage = Math.max(1, page);
     const safeLimit = Math.min(100, Math.max(1, limit));
     const term = search?.trim();
-    const where = { tenantId: user.tenantId, ...branchScope, ...(user.role === 'CREDIT_AGENT' ? { OR: [{ assignedAgentId: user.sub }, { createdById: user.sub }, { credits: { some: { OR: [{ assignedAgentId: user.sub }, { createdById: user.sub }] } } }] } : {}), status: { not: 'ARCHIVED' as const }, ...(term ? {
+    const where = { tenantId: user.tenantId, ...branchScope, ...(user.role === 'CREDIT_AGENT' ? { OR: [{ assignedAgentId: user.sub }, { credits: { some: { assignedAgentId: user.sub } } }] } : {}), status: { not: 'ARCHIVED' as const }, ...(term ? {
       OR: [{ firstName: { contains: term, mode: 'insensitive' as const } },
         { lastName: { contains: term, mode: 'insensitive' as const } },
         { phone: { contains: term } }, { clientNumber: { contains: term, mode: 'insensitive' as const } }],
