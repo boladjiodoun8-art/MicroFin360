@@ -1,4 +1,12 @@
 ALTER TABLE "Credit" ADD COLUMN "assignedAgentId" UUID;
+UPDATE "Credit" AS credit
+SET "assignedAgentId" = credit."createdById"
+FROM "User" AS agent
+WHERE agent."id" = credit."createdById"
+  AND agent."tenantId" = credit."tenantId"
+  AND agent."role" = 'CREDIT_AGENT'
+  AND agent."status" = 'ACTIVE';
+
 CREATE INDEX "Credit_tenantId_assignedAgentId_status_idx" ON "Credit"("tenantId", "assignedAgentId", "status");
 ALTER TABLE "Credit"
 ADD CONSTRAINT "Credit_tenantId_assignedAgentId_fkey"
