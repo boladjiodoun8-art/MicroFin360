@@ -162,7 +162,7 @@ export class PaymentsService {
     } catch (error: any) {
       if (error?.code === 'P2002') {
         const prior = await this.prisma.payment.findFirst({ where: { tenantId: user.tenantId, idempotencyKey }, include: { allocation: true } });
-        if (prior && prior.creditId === creditId && prior.amount.equals(amount) && prior.method === dto.method) return { success: true, data: prior };
+        if (prior && prior.creditId === creditId && prior.amount.equals(amount) && prior.method === dto.method && (prior.reference ?? null) === (dto.reference?.trim() || null)) return { success: true, data: prior };
         throw new ConflictException('Une opération utilise déjà cette clé d’idempotence.');
       }
       if (error?.code === 'P2034') throw new ConflictException('Opération concurrente détectée. Réessayez.');
