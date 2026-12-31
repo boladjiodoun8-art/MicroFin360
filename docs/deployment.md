@@ -1,47 +1,70 @@
-# Déploiement MicroFin360
+# Déploiement GESTmFin360
 
-## Architecture de production
+## Architecture
 
-- **Web** : Next.js sur Vercel. Configurer le répertoire racine du projet Vercel sur `apps/web` et utiliser le gestionnaire pnpm du monorepo.
-- **API** : NestJS dans un conteneur Docker sur un service Node persistant. Le Dockerfile est `apps/api/Dockerfile` et doit être construit depuis la racine du dépôt : `docker build -f apps/api/Dockerfile -t microfin360-api .`. Le conteneur écoute sur le port fourni par `PORT`, s'exécute avec l'utilisateur non privilégié `node` et expose un contrôle de vie sur `/api/v1/health`. L'API ne doit pas être déployée comme une fonction frontend Vercel.
-- **Base** : PostgreSQL managé, sauvegardes automatiques et accès réseau restreint.
-- **Redis / worker** : Redis managé et worker séparé lorsque les files BullMQ seront implémentées.
-- **Fichiers** : stockage objet S3 compatible lorsque le module documents sera prêt.
+- **Portail web** : Next.js sur Vercel, répertoire racine `apps/web`.
+- **API** : NestJS dans un conteneur Docker sur Railway. Construire depuis la racine du dépôt avec `docker build -f apps/api/Dockerfile -t gestmfin360-api .`.
+- **Base** : PostgreSQL managé, migrations Prisma versionnées.
+- **Mode hors connexion** : PWA ; seules les collectes terrain sont prévues en saisie différée, avec chiffrement local et synchronisation idempotente.
 
 ## Variables d'environnement
 
-### Vercel — application web
+### Portail web (Vercel)
 
-- `API_INTERNAL_URL` : URL HTTPS publique de l'API NestJS. Le nom est historique : les routes Next.js appellent l'API côté serveur.
-- Ne pas exposer de secret avec le préfixe `NEXT_PUBLIC_`.
+- `API_INTERNAL_URL` : URL HTTPS de l'API NestJS.
+- Ne jamais exposer de secret avec le préfixe `NEXT_PUBLIC_`.
 
-### API
+### API (Railway)
 
-- `DATABASE_URL` : chaîne de connexion PostgreSQL de production.
-- `JWT_SECRET` : secret aléatoire long (au moins 32 caractères).
+- `DATABASE_URL` : chaîne de connexion PostgreSQL.
+- `JWT_SECRET` : secret aléatoire d'au moins 32 caractères.
 - `JWT_EXPIRES_IN` : durée du jeton d'accès.
 - `NODE_ENV=production`
 - `PORT` : port fourni par l'hébergeur.
-- `CORS_ORIGIN` : origine(s) web autorisée(s) si des appels navigateur directs sont ajoutés.
+- `PLATFORM_ADMIN_EMAIL` et `PLATFORM_ADMIN_PASSWORD_HASH` : configuration sécurisée du compte propriétaire de plateforme, si utilisée.
 
-Ne jamais copier les valeurs de développement dans la production ni committer les secrets.
+Ne jamais committer les secrets ni copier les valeurs de développement en production.
 
-## Conditions bloquantes avant toute donnée réelle
+## Fonctionnalités présentes dans la branche de développement
 
-1. Formaliser et valider par institution les conventions de calcul : unité du taux annuel, base de jours, fréquence, dates d'échéance, arrondis, frais, différés et méthode d'amortissement.
-2. Implémenter et tester décaissement, échéancier, allocation des paiements, annulation/correction, caisse et rapprochement.
-3. Ajouter des migrations Prisma versionnées et vérifier une migration depuis une base vide puis une base contenant des données de test.
-4. Ajouter les tests d'intégration et de sécurité : tenant A/B, périmètre agence, rôles, séparation des tâches, idempotence, concurrence et transactions atomiques.
-5. Mettre en place les sauvegardes, la restauration testée, le monitoring, les alertes, les journaux et une procédure de rollback.
-6. Réaliser un pilote avec des données fictives et faire valider les processus par une institution partenaire avant les données réelles.
+- Authentification, invitations, rôles et périmètres institution/agence.
+- Console de plateforme et gestion des institutions, agences et collaborateurs.
+- Clients, produits de crédit et dossiers de crédit.
+- Sessions de caisse, mouvements, décaissements autorisés et remboursements.
+- Collectes terrain, reçus, remises en caisse, litiges et corrections auditées.
+- Idempotence sur les écritures de paiement et de collecte terrain.
+- Assistant IA avec contexte limité au rôle.
+- PWA et file locale chiffrée pour les collectes terrain ; une collecte hors connexion reste provisoire jusqu'à confirmation du serveur.
+- Export de synthèse compatible Excel au format SpreadsheetML (ce n'est pas encore un fichier natif XLSX).
+
+## Vérifications déjà effectuées
+
+- CI GitHub : validation Prisma, compilation API, tests automatisés de sécurité disponibles, compilation web et construction de l'image API réussies.
+- API Railway : déploiement réussi sur le commit de la branche.
+- Contrôle public de disponibilité : `GET /api/v1/health/ready` répond HTTP 200 et confirme PostgreSQL connecté.
+- Contrôle d'accès : `GET /api/v1/auth/me` sans session répond HTTP 401.
+
+Ces contrôles prouvent la disponibilité de l'API et deux comportements précis. Ils ne remplacent pas une recette fonctionnelle de tous les parcours.
+
+## Points restant à valider avant exploitation financière
+
+1. Déployer et vérifier le portail web Vercel sur le commit de livraison.
+2. Exécuter les parcours complets avec des comptes de test pour chaque rôle et plusieurs institutions.
+3. Tester les paiements, décaissements, remises, clôtures de caisse, corrections et conflits concurrents avec une base de test.
+4. Finaliser les conventions de calcul et le moteur d'échéancier par produit : taux, base de jours, fréquence, dates, arrondis, frais et différés.
+5. Définir les règles métier de la tontine avec l'institution avant de développer ses cycles, cotisations et distributions.
+6. Finaliser le cycle d'abonnement SaaS et son moyen de paiement avant d'activer la facturation.
+7. Tester le mode hors connexion sur appareil partagé, changement d'utilisateur, perte de clé, doublons et conflits.
+8. Configurer et tester sauvegardes/restauration, alertes, surveillance, gestion d'incident et rollback.
+9. Faire valider les processus et la conformité applicables dans chaque pays avant toute donnée financière réelle.
 
 ## Déploiement progressif
 
-1. Déployer la base PostgreSQL et appliquer les migrations validées.
-2. Construire et déployer l'image API avec le Dockerfile fourni ; vérifier `/api/v1/health` (liveness) et `/api/v1/health/ready` (connexion réelle à PostgreSQL, HTTP 503 si la base est indisponible).
-3. Configurer `API_INTERNAL_URL` dans Vercel puis déployer le frontend.
-4. Tester inscription, connexion, création d'agence, clients et dossiers avec des comptes de test.
-5. Déployer Redis et le worker quand les traitements asynchrones seront livrés.
-6. Basculer en production seulement après validation des conditions bloquantes ci-dessus.
+1. Vérifier les variables d'environnement et appliquer les migrations validées.
+2. Déployer l'API et contrôler `/api/v1/health` ainsi que `/api/v1/health/ready`.
+3. Déployer le portail web avec `API_INTERNAL_URL` correctement configurée.
+4. Recetter inscription, connexion, invitations, rôles, agences, clients, crédits et opérations de caisse avec des données fictives.
+5. Réaliser les tests de sécurité, sauvegarde/restauration et synchronisation hors connexion.
+6. N'autoriser un pilote financier qu'après validation écrite des contrôles techniques et métier.
 
-**État actuel :** la fondation API et le premier portail web compilent en CI. Un Dockerfile API et une vérification CI de l'image sont ajoutés. Les opérations financières complètes, les migrations de production et le worker ne sont pas encore livrés. Le projet ne doit pas encore recevoir de données financières réelles.
+**Statut :** fondation SaaS avancée et API déployée ; livraison du portail web et recette de production encore nécessaires. Ne pas utiliser cette version pour tenir une comptabilité réglementaire ou gérer des fonds réels avant validation complète.
