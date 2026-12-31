@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { ForbiddenException, BadRequestException } = require('@nestjs/common');
+const { ForbiddenException, BadRequestException, ConflictException } = require('@nestjs/common');
 const { Prisma } = require('@microfin360/database');
 const { PaymentsService } = require('../dist/payments/payments.service');
 
@@ -142,4 +142,29 @@ test('retourne le paiement existant lors d’une répétition idempotente identi
   assert.equal(result.success, true);
   assert.equal(result.data.id, previous.id);
   assert.equal(creditRead, false);
+});
+
+
+test('refuse une répétition concurrente dont la référence diffère malgré la même clé', async () => {
+  const previous = {
+    id: 'payment-existing',
+    creditId: 'credit-1',
+    amount: decimal('25'),
+    method: 'MOBILE_MONEY',
+    reference: 'MM-ORIGINAL',
+    allocation: null,
+  };
+  const duplicateError = new Error('Unique constraint');
+  duplicateError.code = 'P2002';
+  const service = new PaymentsService({
+    $transaction: async () => { throw duplicateError; },
+    payment: { findFirst: async () => previous },
+  });
+
+  await assert.rejects(
+    () => service.recordPayment(user, 'credit-1',
+      { amount: '25', method: 'MOBILE_MONEY', reference: 'MM-DIFFERENT' },
+      'payment-key-000005'),
+    ConflictException,
+  );
 });
