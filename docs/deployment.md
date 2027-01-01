@@ -41,7 +41,7 @@ Ne jamais committer les secrets ni copier les valeurs de développement en produ
 
 - Une exécution antérieure de la CI GitHub a réussi : validation Prisma, compilation API/web et construction de l'image API.
 - Les tests API couvrent notamment les autorisations, l'isolation institution/portefeuille, l'idempotence, les remboursements partiels, le refus des dépassements, les écarts de remise et les corrections auditées.
-- Le script de tests API est maintenant relié au workflow CI. Toutefois, aucun résultat d'exécution GitHub n'est actuellement visible pour le dernier commit qui a modifié ce workflow (`f8635a85e031c33bc917496b9abd5b012ca92da7`). Cette dernière modification reste donc à confirmer par une exécution CI réussie.
+- Le script de tests API est relié au workflow CI. Le commit `f8635a85e031c33bc917496b9abd5b012ca92da7` a été validé par les exécutions GitHub Actions `53175775960` (push) et `53175780219` (pull request). Le job `validate` a réussi, notamment les étapes de validation Prisma, compilation API, tests API de sécurité, build web et construction du conteneur API.
 - API Railway : déploiement réussi sur le commit de la branche.
 - Contrôle public de disponibilité : `GET /api/v1/health/ready` répond HTTP 200 et confirme PostgreSQL connecté.
 - Contrôle d'accès : `GET /api/v1/auth/me` sans session répond HTTP 401.
