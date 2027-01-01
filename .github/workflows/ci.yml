@@ -29,7 +29,7 @@ jobs:
       - name: Build API
         run: pnpm --filter @microfin360/api build
       - name: Run API safety smoke tests
-        run: node --test apps/api/test/*.test.cjs
+        run: pnpm --filter @microfin360/api test
       - name: Build web
         run: pnpm --filter @microfin360/web build
         env:
