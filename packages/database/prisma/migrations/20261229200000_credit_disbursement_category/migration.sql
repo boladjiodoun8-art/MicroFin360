@@ -1,0 +1,1 @@
+ALTER TYPE "CashMovementCategory" ADD VALUE 'CREDIT_DISBURSEMENT';
