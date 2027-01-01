@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { ForbiddenException, BadRequestException, ConflictException } = require('@nestjs/common');
+const { ForbiddenException, BadRequestException, ConflictException, NotFoundException } = require('@nestjs/common');
 const { Prisma } = require('@microfin360/database');
 const { FieldWorkService } = require('../dist/field-work/field-work.service');
 
@@ -268,4 +268,50 @@ test('une remise déjà acceptée rejouée par le même caissier ne crée aucun 
   assert.equal(result.data.postedPayments, 2);
   assert.equal(paymentWrites, 0);
   assert.equal(cashMovementWrites, 0);
+});
+
+
+test('une collecte ne peut pas accéder à un crédit d’une autre institution', async () => {
+  let creditQuery;
+  const service = new FieldWorkService({
+    fieldCollection: { findFirst: async () => null },
+    $transaction: async callback => callback({
+      credit: { findFirst: async ({ where }) => { creditQuery = where; return null; } },
+    }),
+  });
+
+  await assert.rejects(() => service.collect(agent, {
+    creditId: 'credit-foreign', amount: '100',
+    idempotencyKey: '00000000-0000-4000-8000-000000000010',
+  }), NotFoundException);
+
+  assert.equal(creditQuery.tenantId, agent.tenantId);
+  assert.equal(creditQuery.id, 'credit-foreign');
+});
+
+test('un chargé de crédit ne peut pas collecter sur le portefeuille d’un autre agent', async () => {
+  let collectionWrites = 0;
+  const service = new FieldWorkService({
+    fieldCollection: { findFirst: async () => null },
+    $transaction: async callback => callback({
+      credit: {
+        findFirst: async () => ({
+          id: 'credit-other-agent', tenantId: agent.tenantId, branchId: 'branch-1',
+          assignedAgentId: 'agent-2', outstandingBalance: decimal('500'),
+          status: 'ACTIVE', client: {},
+        }),
+      },
+      fieldCollection: {
+        aggregate: async () => ({ _sum: { amount: null } }),
+        create: async () => { collectionWrites++; },
+      },
+    }),
+  });
+
+  await assert.rejects(() => service.collect(agent, {
+    creditId: 'credit-other-agent', amount: '100',
+    idempotencyKey: '00000000-0000-4000-8000-000000000011',
+  }), ForbiddenException);
+
+  assert.equal(collectionWrites, 0);
 });
