@@ -1,7 +1,6 @@
-# MicroFin360
-La gestion complète de votre microfinance, au même endroit.
-
 # GESTmFin360
+
+**Une gestion financière maîtrisée, à 360°.**
 
 GESTmFin360 est un SaaS multi-institutions destiné aux institutions de microfinance d'Afrique francophone. Il centralise la gestion des institutions, agences, utilisateurs, clients, crédits, caisse et activités de recouvrement.
 
